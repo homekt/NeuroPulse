@@ -1,0 +1,678 @@
+/**
+ * 程式名稱：View.tsx
+ * 生成日期：2026-12-05
+ * 生成時間：16:55
+ * 程式用途：實作舒爾特方格（NxN 標準網格與五種 Voronoi 變體圖型）互動介面、即時預覽與控制列
+ */
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FrameClock } from '../../core/clock';
+import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
+import { SessionStateMachine } from '../../core/stateMachine';
+import type { SessionPhase, SessionRecord } from '../../core/types';
+import { db } from '../../storage/db';
+import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
+import { OrientationGuard } from '../../ui/OrientationGuard';
+import { PauseOverlay } from '../../ui/PauseOverlay';
+import { SessionControlBar } from '../../ui/SessionControlBar';
+import { SessionSummaryCard } from '../../ui/SessionSummaryCard';
+import {
+  generateGridBoard,
+  generateVoronoiBoard,
+  SchulteSessionTracker,
+  type Point2D,
+  type SchulteVariant,
+  type VoronoiCell,
+  type VoronoiCount,
+  type VoronoiShape,
+} from './engine';
+
+export interface SchulteViewProps {
+  readonly onPhaseChange: (phase: SessionPhase) => void;
+  readonly onSessionSaved?: () => void;
+  readonly onReturnHome: () => void;
+}
+
+const GRID_COLS_CLASS: Record<number, string> = {
+  3: 'grid-cols-3',
+  4: 'grid-cols-4',
+  5: 'grid-cols-5',
+  6: 'grid-cols-6',
+  7: 'grid-cols-7',
+  8: 'grid-cols-8',
+  9: 'grid-cols-9',
+};
+
+const VORONOI_SHAPES: readonly { id: VoronoiShape; label: string }[] = [
+  { id: 'circle', label: '圓形' },
+  { id: 'hexagon', label: '正六邊形' },
+  { id: 'octagon', label: '正八邊形' },
+  { id: 'diamond', label: '菱形' },
+  { id: 'square_voronoi', label: '方形有機' },
+];
+
+const VORONOI_COUNTS: readonly VoronoiCount[] = [16, 25, 36, 49];
+
+type ParsedVariant =
+  | { mode: 'grid'; size: number }
+  | { mode: 'voronoi'; shape: VoronoiShape; count: VoronoiCount };
+
+function parseVariant(variant: SchulteVariant): ParsedVariant {
+  if (variant.startsWith('grid_')) {
+    const n = Number(variant.split('_')[1]?.split('x')[0] ?? 5);
+    return { mode: 'grid', size: n };
+  }
+  const lastUnderscore = variant.lastIndexOf('_');
+  const shape = variant.slice(0, lastUnderscore) as VoronoiShape;
+  const count = Number(variant.slice(lastUnderscore + 1)) as VoronoiCount;
+  return { mode: 'voronoi', shape, count };
+}
+
+function formatVariantLabel(variant: SchulteVariant): string {
+  const parsed = parseVariant(variant);
+  if (parsed.mode === 'grid') {
+    return `標準 ${parsed.size}×${parsed.size}`;
+  }
+  const shapeLabel =
+    VORONOI_SHAPES.find((s) => s.id === parsed.shape)?.label ?? parsed.shape;
+  return `${shapeLabel} Voronoi (${parsed.count})`;
+}
+
+const ShapeMiniIcon: React.FC<{ readonly shape: VoronoiShape }> = ({ shape }) => (
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="w-4 h-4 shrink-0">
+    {shape === 'circle' && (
+      <circle cx={12} cy={12} r={8.5} stroke="currentColor" strokeWidth={2} />
+    )}
+    {shape === 'hexagon' && (
+      <polygon
+        points="20.5,12 16.25,19.36 7.75,19.36 3.5,12 7.75,4.64 16.25,4.64"
+        stroke="currentColor"
+        strokeWidth={2}
+      />
+    )}
+    {shape === 'octagon' && (
+      <polygon
+        points="15.5,3.5 20.5,8.5 20.5,15.5 15.5,20.5 8.5,20.5 3.5,15.5 3.5,8.5 8.5,3.5"
+        stroke="currentColor"
+        strokeWidth={2}
+      />
+    )}
+    {shape === 'diamond' && (
+      <polygon
+        points="12,3 21,12 12,21 3,12"
+        stroke="currentColor"
+        strokeWidth={2}
+      />
+    )}
+    {shape === 'square_voronoi' && (
+      <rect x={4} y={4} width={16} height={16} rx={2} stroke="currentColor" strokeWidth={2} />
+    )}
+  </svg>
+);
+
+export const SchulteView: React.FC<SchulteViewProps> = ({
+  onPhaseChange,
+  onSessionSaved,
+  onReturnHome,
+}) => {
+  const [variant, setVariant] = useState<SchulteVariant>('grid_5x5');
+  const [phase, setPhase] = useState<SessionPhase>('IDLE');
+  const [gridNumbers, setGridNumbers] = useState<number[]>(() => generateGridBoard(5));
+  const [voronoiBoard, setVoronoiBoard] = useState<{
+    boundary: Point2D[];
+    cells: VoronoiCell[];
+  }>(() => generateVoronoiBoard('circle', 25, 250));
+  const [nextExpected, setNextExpected] = useState(1);
+  const [errorCount, setErrorCount] = useState(0);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [lastSummary, setLastSummary] = useState<SessionRecord | null>(null);
+  const [wrongFlashNum, setWrongFlashNum] = useState<number | null>(null);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
+
+  const smRef = useRef<SessionStateMachine | null>(null);
+  const clockRef = useRef<FrameClock | null>(null);
+  const inputRef = useRef<InputTracker | null>(null);
+  const trackerRef = useRef<SchulteSessionTracker | null>(null);
+  const startedAtRef = useRef<string>('');
+  const startRafRef = useRef<number | null>(null);
+
+  const parsed = useMemo(() => parseVariant(variant), [variant]);
+  const totalCount = parsed.mode === 'grid' ? parsed.size * parsed.size : parsed.count;
+
+  const selectVariant = useCallback((next: SchulteVariant) => {
+    setVariant(next);
+    const p = parseVariant(next);
+    if (p.mode === 'grid') {
+      setGridNumbers(generateGridBoard(p.size));
+    } else {
+      setVoronoiBoard(generateVoronoiBoard(p.shape, p.count, 250));
+    }
+  }, []);
+
+  useEffect(() => {
+    const sm = new SessionStateMachine();
+    const clock = new FrameClock();
+    const input = new InputTracker();
+    smRef.current = sm;
+    clockRef.current = clock;
+    inputRef.current = input;
+
+    const unsub = sm.subscribe((p) => {
+      setPhase(p);
+      onPhaseChange(p);
+    });
+
+    return () => {
+      unsub();
+      if (startRafRef.current !== null) clock.cancelFrame(startRafRef.current);
+      clock.stopMonitoring();
+      sm.dispose();
+    };
+  }, [onPhaseChange]);
+
+  useEffect(() => {
+    if (phase !== 'RUNNING') return;
+    const id = window.setInterval(() => {
+      if (smRef.current) {
+        setElapsedMs(smRef.current.getDurationMs());
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [phase]);
+
+  const handlePauseToggle = useCallback(() => {
+    const sm = smRef.current;
+    const clock = clockRef.current;
+    if (!sm || !clock) return;
+
+    if (sm.getPhase() === 'RUNNING') {
+      clock.stopMonitoring();
+      sm.pause();
+      setElapsedMs(sm.getDurationMs());
+    } else if (sm.getPhase() === 'PAUSED') {
+      clock.startMonitoring();
+      sm.resume();
+    }
+  }, []);
+
+  const handleAbandon = useCallback(() => {
+    const sm = smRef.current;
+    const clock = clockRef.current;
+    if (startRafRef.current !== null && clock) {
+      clock.cancelFrame(startRafRef.current);
+      startRafRef.current = null;
+    }
+    clock?.stopMonitoring();
+    sm?.reset();
+    trackerRef.current = null;
+    setNextExpected(1);
+    setErrorCount(0);
+    setElapsedMs(0);
+    setLastSummary(null);
+  }, []);
+
+  const handleReturnHomeSafe = useCallback(() => {
+    handleAbandon();
+    onReturnHome();
+  }, [handleAbandon, onReturnHome]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.code === 'Escape') {
+        const cur = smRef.current?.getPhase();
+        if (cur === 'RUNNING' || cur === 'PAUSED') {
+          e.preventDefault();
+          handlePauseToggle();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handlePauseToggle]);
+
+  const startSession = (e: React.PointerEvent<HTMLButtonElement>): void => {
+    const sm = smRef.current;
+    const clock = clockRef.current;
+    const input = inputRef.current;
+    if (!sm || !clock || !input) return;
+
+    if (startRafRef.current !== null) {
+      clock.cancelFrame(startRafRef.current);
+      startRafRef.current = null;
+    }
+
+    input.reset();
+    input.recordControlInteraction(classifyPointerEvent(e));
+    clock.resetQualityFlags();
+
+    if (parsed.mode === 'grid') {
+      setGridNumbers(generateGridBoard(parsed.size));
+    } else {
+      setVoronoiBoard(generateVoronoiBoard(parsed.shape, parsed.count, 250));
+    }
+
+    trackerRef.current = new SchulteSessionTracker(totalCount, 0);
+    setNextExpected(1);
+    setErrorCount(0);
+    setElapsedMs(0);
+    setLastSummary(null);
+    startedAtRef.current = new Date().toISOString();
+
+    clock.startMonitoring();
+    startRafRef.current = clock.scheduleFrame(() => {
+      startRafRef.current = null;
+      sm.startRunning();
+    });
+  };
+
+  const handleCellPointerDown = async (
+    num: number,
+    e: React.PointerEvent<HTMLElement | SVGElement>,
+  ): Promise<void> => {
+    e.preventDefault();
+    const sm = smRef.current;
+    const clock = clockRef.current;
+    const input = inputRef.current;
+    const tracker = trackerRef.current;
+    if (!sm || !clock || !input || !tracker || sm.getPhase() !== 'RUNNING') {
+      return;
+    }
+
+    const device = classifyPointerEvent(e);
+    const runningMs = sm.getDurationMs();
+    const { accepted, completed } = tracker.clickNumber(num, device, runningMs);
+
+    if (!accepted) {
+      setErrorCount(tracker.getErrorCount());
+      setWrongFlashNum(num);
+      window.setTimeout(() => setWrongFlashNum(null), 220);
+      return;
+    }
+
+    input.captureResponse(device, null, true);
+    setNextExpected(tracker.getNextExpected());
+
+    if (completed) {
+      clock.stopMonitoring();
+      if (clock.hadFrameDrop) sm.markFrameDrop();
+      if (clock.hadVisibilityHidden) sm.markVisibilityHidden();
+
+      const totalDurationMs = sm.finish();
+      const trials = tracker.getTrials();
+      const rts = trials
+        .map((t) => t.reactionTimeMs)
+        .filter((v): v is number => v !== null);
+      const meanRt = rts.length > 0 ? rts.reduce((a, b) => a + b, 0) / rts.length : null;
+      const totalAttempts = totalCount + tracker.getErrorCount();
+      const record: SessionRecord = {
+        sessionId: crypto.randomUUID(),
+        moduleId: 'schulte',
+        variant,
+        startedAt: startedAtRef.current,
+        durationMs: totalDurationMs,
+        inputProfile: computeInputProfile(trials),
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        primaryMetricName: 'completionTimeMs',
+        primaryMetricValue: totalDurationMs,
+        accuracy: totalAttempts > 0 ? totalCount / totalAttempts : 1,
+        meanReactionTimeMs: meanRt,
+        qualityFlags: sm.getQualityFlags(),
+        metadata: {
+          errorCount: tracker.getErrorCount(),
+          totalTargets: totalCount,
+        },
+        trials,
+      };
+      await db.sessions.add(record);
+      setElapsedMs(totalDurationMs);
+      setLastSummary(record);
+      setHistoryRefresh((c) => c + 1);
+      onSessionSaved?.();
+    }
+  };
+
+  const centerNum =
+    parsed.mode === 'grid' && parsed.size % 2 === 1
+      ? Math.ceil((parsed.size * parsed.size) / 2)
+      : -1;
+
+  const boundaryPointsAttr = useMemo(
+    () => voronoiBoard.boundary.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '),
+    [voronoiBoard.boundary],
+  );
+
+  return (
+    <section aria-label="舒爾特方格訓練" className="max-w-5xl mx-auto space-y-5">
+      <OrientationGuard moduleLabel="舒爾特方格" />
+
+      <SessionControlBar
+        moduleTitle="1. 舒爾特方格"
+        variantBadge={formatVariantLabel(variant)}
+        phase={phase}
+        onReturnHome={handleReturnHomeSafe}
+        onPauseToggle={handlePauseToggle}
+        onAbandon={handleAbandon}
+        statusItems={[
+          {
+            label: '目標',
+            value: `${Math.min(nextExpected, totalCount)} / ${totalCount}`,
+            tone: 'primary',
+          },
+          { label: '用時', value: `${(elapsedMs / 1000).toFixed(1)}s`, tone: 'neutral' },
+          { label: '失誤', value: String(errorCount), tone: errorCount > 0 ? 'danger' : 'neutral' },
+        ]}
+        rightSlot={
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              id="schulte-variant"
+              aria-label="盤面規格"
+              data-testid="schulte-variant"
+              value={variant}
+              onChange={(e) => selectVariant(e.target.value as SchulteVariant)}
+              className="min-h-12 px-3 rounded-xl border border-[#c4c6cf] bg-[#f7f9fc] text-sm font-semibold text-[#191c1e]"
+            >
+              <optgroup label="標準方格 (NxN)">
+                <option value="grid_3x3">標準 3×3 (9)</option>
+                <option value="grid_4x4">標準 4×4 (16)</option>
+                <option value="grid_5x5">標準 5×5 (25)</option>
+                <option value="grid_6x6">標準 6×6 (36)</option>
+                <option value="grid_7x7">標準 7×7 (49)</option>
+                <option value="grid_8x8">標準 8×8 (64)</option>
+                <option value="grid_9x9">標準 9×9 (81)</option>
+              </optgroup>
+              <optgroup label="Voronoi 變體圖型">
+                {VORONOI_SHAPES.flatMap((s) =>
+                  VORONOI_COUNTS.map((cnt) => {
+                    const val = `${s.id}_${cnt}` as SchulteVariant;
+                    return (
+                      <option key={val} value={val}>
+                        {s.label} Voronoi ({cnt})
+                      </option>
+                    );
+                  }),
+                )}
+              </optgroup>
+            </select>
+            <button
+              type="button"
+              data-testid="schulte-start"
+              onPointerDown={startSession}
+              className="btn-tactile min-h-12 px-5 rounded-xl bg-brand-primary text-white font-semibold text-sm hover:opacity-95"
+            >
+              開始訓練
+            </button>
+          </div>
+        }
+      />
+
+      {/* Stimulus Stage Card */}
+      <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-5">
+        <PauseOverlay
+          visible={phase === 'PAUSED'}
+          moduleTitle="1. 舒爾特方格"
+          onResume={handlePauseToggle}
+          onAbandon={handleAbandon}
+          onReturnHome={handleReturnHomeSafe}
+        />
+
+        {/* Quick Shape & Mode Selector (IDLE / SUMMARY) */}
+        {(phase === 'IDLE' || phase === 'SUMMARY') && (
+          <div className="rounded-2xl bg-[#f7f9fc] border border-[#c4c6cf]/60 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="schulte-mode-grid"
+                  onClick={() => {
+                    if (parsed.mode !== 'grid') selectVariant('grid_5x5');
+                  }}
+                  className={`btn-tactile min-h-12 px-4 rounded-xl text-xs sm:text-sm font-semibold ${
+                    parsed.mode === 'grid'
+                      ? 'bg-brand-primary text-white'
+                      : 'bg-white border border-[#c4c6cf] text-[#43474e]'
+                  }`}
+                >
+                  標準方格 (N×N)
+                </button>
+                <button
+                  type="button"
+                  data-testid="schulte-mode-voronoi"
+                  onClick={() => {
+                    if (parsed.mode !== 'voronoi') selectVariant('circle_25');
+                  }}
+                  className={`btn-tactile min-h-12 px-4 rounded-xl text-xs sm:text-sm font-semibold ${
+                    parsed.mode === 'voronoi'
+                      ? 'bg-brand-primary text-white'
+                      : 'bg-white border border-[#c4c6cf] text-[#43474e]'
+                  }`}
+                >
+                  Voronoi 變體圖型
+                </button>
+              </div>
+              <span className="text-xs text-[#74777f]">
+                Voronoi 模式消除行列對齊線索，強化周邊視野搜尋
+              </span>
+            </div>
+
+            {parsed.mode === 'voronoi' && (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Voronoi 外框圖型">
+                  {VORONOI_SHAPES.map((s) => {
+                    const active = parsed.shape === s.id;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        data-testid={`voronoi-shape-${s.id}`}
+                        onClick={() => selectVariant(`${s.id}_${parsed.count}` as SchulteVariant)}
+                        className={`btn-tactile min-h-12 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border ${
+                          active
+                            ? 'bg-brand-primary text-white border-brand-primary'
+                            : 'bg-white hover:bg-[#eceef1] text-[#191c1e] border-[#c4c6cf]/80'
+                        }`}
+                      >
+                        <ShapeMiniIcon shape={s.id} />
+                        <span>{s.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Voronoi 格數">
+                  {VORONOI_COUNTS.map((cnt) => {
+                    const active = parsed.count === cnt;
+                    return (
+                      <button
+                        key={cnt}
+                        type="button"
+                        data-testid={`voronoi-count-${cnt}`}
+                        onClick={() => selectVariant(`${parsed.shape}_${cnt}` as SchulteVariant)}
+                        className={`btn-tactile min-h-12 px-3 rounded-xl text-xs font-semibold tabular-nums border ${
+                          active
+                            ? 'bg-brand-secondary text-white border-brand-secondary'
+                            : 'bg-white hover:bg-[#eceef1] text-[#191c1e] border-[#c4c6cf]/80'
+                        }`}
+                      >
+                        {cnt} 格
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {(phase === 'RUNNING' || phase === 'IDLE') && parsed.mode === 'grid' && (
+          <div className="space-y-4">
+            <div
+              className={`grid ${GRID_COLS_CLASS[parsed.size] ?? 'grid-cols-5'} gap-2 sm:gap-2.5 max-w-lg mx-auto select-none`}
+            >
+              {(phase === 'IDLE'
+                ? Array.from({ length: parsed.size * parsed.size }, (_, i) => i + 1)
+                : gridNumbers
+              ).map((num, idx) => {
+                const isDone = phase === 'RUNNING' && num < nextExpected;
+                const isWrong = wrongFlashNum === num;
+                const isCenterAnchor =
+                  centerNum !== -1 && idx === Math.floor((parsed.size * parsed.size) / 2);
+                return (
+                  <button
+                    key={num}
+                    type="button"
+                    data-testid={`schulte-cell-${num}`}
+                    disabled={phase !== 'RUNNING'}
+                    onPointerDown={(e) => {
+                      void handleCellPointerDown(num, e);
+                    }}
+                    className={`btn-tactile aspect-square min-h-12 rounded-xl border font-bold tabular-nums text-base sm:text-xl flex items-center justify-center ${
+                      isWrong
+                        ? 'animate-cell-error bg-[#ba1a1a] text-white border-[#ba1a1a]'
+                        : isDone
+                          ? 'bg-[#f2f4f7] text-[#94a3b8] border-[#e0e3e6]'
+                          : isCenterAnchor
+                            ? 'bg-[#ffdcbd]/45 hover:bg-[#ffdcbd]/70 text-brand-primary border-[#fcb973]'
+                            : 'bg-[#f7f9fc] hover:bg-[#eceef1] text-[#191c1e] border-[#c4c6cf]/70'
+                    }`}
+                  >
+                    {num}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-center text-xs text-[#74777f]">
+              {phase === 'IDLE'
+                ? `點擊上方「開始訓練」，維持中央視野依序點擊 1 至 ${totalCount}。`
+                : `依序點擊數字 1 至 ${totalCount} · 按 Esc 暫停測驗`}
+            </p>
+          </div>
+        )}
+
+        {(phase === 'RUNNING' || phase === 'IDLE') && parsed.mode === 'voronoi' && (
+          <div className="max-w-lg mx-auto select-none space-y-3">
+            <svg
+              viewBox="-262 -262 524 524"
+              className="w-full h-auto block"
+              role="img"
+              aria-label={`${formatVariantLabel(variant)} 盤面`}
+            >
+              <polygon
+                points={boundaryPointsAttr}
+                className="voronoi-frame"
+                fill="#F7F9FC"
+                stroke="#022448"
+                strokeWidth={3}
+              />
+              {voronoiBoard.cells.map((cell) => {
+                const pointsAttr = cell.polygon
+                  .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+                  .join(' ');
+                const isDone = phase === 'RUNNING' && cell.number < nextExpected;
+                const isWrong = phase === 'RUNNING' && wrongFlashNum === cell.number;
+                const polyClass = isWrong
+                  ? ''
+                  : cell.isAnchor
+                    ? ''
+                    : isDone
+                      ? 'voronoi-cell-done'
+                      : 'voronoi-cell-default';
+                const fill = isWrong
+                  ? '#BA1A1A'
+                  : cell.isAnchor
+                    ? '#FDBA74'
+                    : isDone
+                      ? '#E6E8EB'
+                      : '#FFFFFF';
+                return (
+                  <g
+                    key={cell.number}
+                    data-testid={`schulte-cell-${cell.number}`}
+                    className={phase === 'RUNNING' ? 'cursor-pointer' : 'cursor-default'}
+                    onPointerDown={(e) => {
+                      if (phase === 'RUNNING') {
+                        void handleCellPointerDown(cell.number, e);
+                      }
+                    }}
+                  >
+                    <polygon
+                      points={pointsAttr}
+                      className={polyClass}
+                      fill={fill}
+                      stroke="#43474E"
+                      strokeWidth={1.5}
+                    />
+                    <text
+                      x={cell.centroid.x}
+                      y={cell.centroid.y}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontSize={parsed.count >= 49 ? 14 : 17}
+                      fontWeight={700}
+                      className={isWrong || cell.isAnchor ? '' : 'voronoi-cell-text'}
+                      fill={
+                        isWrong
+                          ? '#FFFFFF'
+                          : cell.isAnchor
+                            ? '#191C1E'
+                            : isDone
+                              ? '#74777F'
+                              : '#191C1E'
+                      }
+                    >
+                      {cell.number}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+            <p className="text-center text-xs text-[#74777f]">
+              {phase === 'IDLE'
+                ? `${formatVariantLabel(variant)} 預覽：數字 1 固定於中央橙色錨點，按下「開始訓練」後重新洗牌並開始計時。`
+                : `依序點擊數字 1 至 ${totalCount} · 按 Esc 暫停測驗`}
+            </p>
+          </div>
+        )}
+
+        {phase === 'SUMMARY' && lastSummary && (
+          <SessionSummaryCard
+            testId="schulte-summary"
+            qualityFlags={lastSummary.qualityFlags}
+            onRestart={startSession}
+            onReturnHome={handleReturnHomeSafe}
+            metrics={[
+              {
+                label: '完成時間',
+                value: `${Math.round(lastSummary.primaryMetricValue)} ms`,
+                accent: 'primary',
+              },
+              {
+                label: '錯誤點擊',
+                value: `${String(lastSummary.metadata.errorCount ?? 0)} 次`,
+                accent: Number(lastSummary.metadata.errorCount ?? 0) > 0 ? 'danger' : 'success',
+              },
+              {
+                label: '輸入歸類',
+                value: lastSummary.inputProfile,
+              },
+              {
+                label: '平均單格反應',
+                value:
+                  lastSummary.meanReactionTimeMs !== null
+                    ? `${Math.round(lastSummary.meanReactionTimeMs)} ms`
+                    : 'N/A',
+              },
+            ]}
+          />
+        )}
+      </div>
+
+      <ModuleInfoAndHistory
+        moduleId="schulte"
+        phase={phase}
+        refreshTrigger={historyRefresh}
+        onHistoryChanged={onSessionSaved}
+      />
+    </section>
+  );
+};

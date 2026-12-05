@@ -1,0 +1,59 @@
+/**
+ * 程式名稱：preferences.ts
+ * 生成日期：2026-12-05
+ * 生成時間：16:55
+ * 程式用途：管理深淺色主題（Dark Mode）與選單／說明字型縮放（Normal / Large / XLarge）偏好狀態
+ */
+
+export type ThemeMode = 'light' | 'dark';
+export type UiFontScale = 'normal' | 'large' | 'xlarge';
+
+const THEME_STORAGE_KEY = 'ct-theme';
+const FONT_SCALE_STORAGE_KEY = 'ct-font-scale';
+
+export function readInitialThemeMode(): ThemeMode {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const val = window.localStorage.getItem(THEME_STORAGE_KEY);
+    return val === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+export function readInitialFontScale(): UiFontScale {
+  if (typeof window === 'undefined') return 'normal';
+  try {
+    const val = window.localStorage.getItem(FONT_SCALE_STORAGE_KEY);
+    if (val === 'large' || val === 'xlarge') return val;
+    return 'normal';
+  } catch {
+    return 'normal';
+  }
+}
+
+export function applyThemeMode(mode: ThemeMode): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.toggle('dark', mode === 'dark');
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, mode);
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }
+}
+
+export function applyFontScale(scale: UiFontScale): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.fontScale = scale;
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(FONT_SCALE_STORAGE_KEY, scale);
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }
+}

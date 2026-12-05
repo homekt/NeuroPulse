@@ -1,0 +1,326 @@
+/**
+ * 程式名稱：index.css
+ * 生成日期：2026-12-05
+ * 生成時間：16:58
+ * 程式用途：定義 Stitch 設計系統代幣、Clinical Dark Studio 深色模式與選單／說明可調字型大小規則
+ */
+@import "tailwindcss";
+
+:root {
+  --surface-canvas: #f7f9fc;
+  --surface-card: #ffffff;
+  --surface-low: #f2f4f7;
+  --surface-recess: #eceef1;
+  --ink-primary: #191c1e;
+  --ink-secondary: #43474e;
+  --ink-muted: #74777f;
+  --border-hairline: #c4c6cf;
+  --color-primary: #022448;
+  --color-primary-container: #1e3a5f;
+  --color-secondary: #43655a;
+  --color-secondary-sage: #6b8e82;
+  --color-secondary-container: #c5ebdd;
+  --color-anchor-bg: #ffdcbd;
+  --color-anchor-border: #fcb973;
+  --color-error: #ba1a1a;
+  --color-error-container: #ffdad6;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    overflow-x: hidden;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid #1e3a5f;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-studio-canvas {
+  background-color: var(--surface-canvas);
+}
+
+.bg-studio-low {
+  background-color: var(--surface-low);
+}
+
+.bg-studio-recess {
+  background-color: var(--surface-recess);
+}
+
+.bg-brand-primary {
+  background-color: var(--color-primary-container);
+}
+
+.bg-brand-navy {
+  background-color: var(--color-primary);
+}
+
+.text-brand-primary {
+  color: var(--color-primary);
+}
+
+.border-brand-primary {
+  border-color: var(--color-primary-container);
+}
+
+.bg-brand-secondary {
+  background-color: var(--color-secondary-sage);
+}
+
+.text-brand-secondary {
+  color: var(--color-secondary);
+}
+
+.bg-sage-pill {
+  background-color: var(--color-secondary-container);
+  color: #002019;
+}
+
+.bg-anchor-amber {
+  background-color: #fdba74;
+}
+
+.shadow-studio {
+  box-shadow: 0 1px 3px rgba(2, 36, 72, 0.05), 0 6px 20px rgba(2, 36, 72, 0.04);
+}
+
+.shadow-studio-lg {
+  box-shadow: 0 12px 32px rgba(2, 36, 72, 0.12);
+}
+
+.btn-tactile {
+  transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.btn-tactile:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+@keyframes cell-error {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+.animate-cell-error {
+  animation: cell-error 0.22s ease-in-out;
+}
+
+/* ============================================================
+ * Clinical Dark Studio Mode (html.dark)
+ * ============================================================ */
+html.dark {
+  color-scheme: dark;
+  --surface-canvas: #0d131c;
+  --surface-card: #182232;
+  --surface-low: #131b27;
+  --surface-recess: #1f2c40;
+  --ink-primary: #eef2f7;
+  --ink-secondary: #b6c2d2;
+  --ink-muted: #8a99ad;
+  --border-hairline: #2d3d54;
+  --color-primary: #93c5fd;
+  --color-primary-container: #234b7a;
+  --color-secondary: #86c5b1;
+  --color-secondary-sage: #4c8575;
+}
+
+html.dark body {
+  background-color: #0d131c;
+  color: #eef2f7;
+}
+
+html.dark button:focus-visible,
+html.dark a:focus-visible,
+html.dark input:focus-visible,
+html.dark select:focus-visible,
+html.dark textarea:focus-visible {
+  outline-color: #93c5fd;
+}
+
+html.dark .bg-white {
+  background-color: #182232;
+}
+
+html.dark .bg-brand-primary.text-white,
+html.dark .bg-brand-navy.text-white {
+  background-color: #234b7a;
+  color: #ffffff;
+}
+
+html.dark .bg-white.text-brand-primary {
+  background-color: #1f2c40;
+  color: #93c5fd;
+}
+
+html.dark .bg-\[\#f7f9fc\],
+html.dark .bg-\[\#f7f9fc\]\/90 {
+  background-color: #131b27;
+}
+
+html.dark .bg-\[\#f2f4f7\],
+html.dark .bg-\[\#f2f4f7\]\/95 {
+  background-color: #1c2839;
+}
+
+html.dark .bg-\[\#eceef1\],
+html.dark .hover\:bg-\[\#eceef1\]:hover,
+html.dark .hover\:bg-\[\#f2f4f7\]:hover,
+html.dark .hover\:bg-\[\#e6e8eb\]:hover,
+html.dark .hover\:bg-\[\#e6e8eb\]\/70:hover {
+  background-color: #243347;
+}
+
+html.dark .text-\[\#191c1e\] {
+  color: #eef2f7;
+}
+
+html.dark .text-\[\#43474e\],
+html.dark .hover\:text-\[\#191c1e\]:hover {
+  color: #c7d2e0;
+}
+
+html.dark .text-\[\#74777f\],
+html.dark .text-\[\#94a3b8\] {
+  color: #8a99ad;
+}
+
+html.dark .border-\[\#c4c6cf\],
+html.dark .border-\[\#c4c6cf\]\/80,
+html.dark .border-\[\#c4c6cf\]\/70,
+html.dark .border-\[\#c4c6cf\]\/60,
+html.dark .border-\[\#c4c6cf\]\/50,
+html.dark .border-\[\#eceef1\],
+html.dark .border-\[\#e0e3e6\] {
+  border-color: #2d3d54;
+}
+
+html.dark select,
+html.dark input:not([type="range"]),
+html.dark textarea {
+  background-color: #131b27;
+  color: #eef2f7;
+  border-color: #364964;
+}
+
+html.dark .shadow-studio {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+html.dark .shadow-studio-lg {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+html.dark .voronoi-frame {
+  fill: #131b27;
+  stroke: #93c5fd;
+}
+
+html.dark .voronoi-cell-default {
+  fill: #1c2839;
+  stroke: #3b4f6b;
+}
+
+html.dark .voronoi-cell-done {
+  fill: #111824;
+  stroke: #2a394e;
+}
+
+html.dark .voronoi-cell-text {
+  fill: #eef2f7;
+}
+
+html.dark .text-red-600 {
+  color: #f87171;
+}
+
+html.dark .text-green-600 {
+  color: #4ade80;
+}
+
+html.dark .text-blue-600 {
+  color: #60a5fa;
+}
+
+html.dark .text-amber-500 {
+  color: #fbbf24;
+}
+
+/* ============================================================
+ * Adjustable Menu & Explanation Font Size (data-font-scale)
+ * ============================================================ */
+html[data-font-scale="large"] #side-nav-rail nav button {
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+html[data-font-scale="large"] #side-nav-rail nav > div > div:first-child {
+  font-size: 0.8125rem;
+}
+
+html[data-font-scale="large"] [data-testid="module-guide-card"] p,
+html[data-font-scale="large"] [data-testid="module-guide-card"] li {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+html[data-font-scale="large"] [data-testid="module-guide-card"] h3,
+html[data-font-scale="large"] [data-testid="module-guide-card"] h4 {
+  font-size: 0.9375rem;
+}
+
+html[data-font-scale="large"] [data-testid="module-history-card"] p,
+html[data-font-scale="large"] [data-testid="module-history-card"] td,
+html[data-font-scale="large"] [data-testid="module-history-card"] th,
+html[data-font-scale="large"] main p {
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+html[data-font-scale="xlarge"] #side-nav-rail nav button {
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+
+html[data-font-scale="xlarge"] #side-nav-rail nav > div > div:first-child {
+  font-size: 0.875rem;
+}
+
+html[data-font-scale="xlarge"] [data-testid="module-guide-card"] p,
+html[data-font-scale="xlarge"] [data-testid="module-guide-card"] li {
+  font-size: 1.125rem;
+  line-height: 1.75;
+}
+
+html[data-font-scale="xlarge"] [data-testid="module-guide-card"] h3,
+html[data-font-scale="xlarge"] [data-testid="module-guide-card"] h4 {
+  font-size: 1.0625rem;
+}
+
+html[data-font-scale="xlarge"] [data-testid="module-history-card"] p,
+html[data-font-scale="xlarge"] [data-testid="module-history-card"] td,
+html[data-font-scale="xlarge"] [data-testid="module-history-card"] th,
+html[data-font-scale="xlarge"] main p {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
