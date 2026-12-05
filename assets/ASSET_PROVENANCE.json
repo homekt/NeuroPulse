@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "baseline": "b6f43c5d3c8b26c36b8ac6350ac45216aadf1246",
+  "inventoryDate": "2026-12-06",
+  "status": "UNVERIFIED",
+  "hashType": "git-blob-sha1",
+  "assets": [
+    {
+      "path": ".stitch/designs/arena.html",
+      "gitBlob": "fab497a35b5804781415f8607bb169f844bbea24",
+      "source": "Stitch project metadata exists; original input and terms unverified",
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": ".stitch/designs/arena.png",
+      "gitBlob": "02fc24bfc79e9e3d0aa48963f2386ccda084f8b2",
+      "source": "Stitch project metadata exists; original input and terms unverified",
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": ".stitch/designs/dashboard.html",
+      "gitBlob": "55f4525fe65ae085ccf0fa7af6719652cf037b6d",
+      "source": "Stitch project metadata exists; original input and terms unverified",
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": ".stitch/designs/dashboard.png",
+      "gitBlob": "9e92824067b4a8ae0e34a81421e34b0ff6ca11f3",
+      "source": "Stitch project metadata exists; original input and terms unverified",
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": "public/audio/letters/C.wav",
+      "gitBlob": "4e70392f578924dd19905eb11c0ce2ca7496d797",
+      "source": null,
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": "public/audio/letters/H.wav",
+      "gitBlob": "7a299107deac9ee1de9a4269f6323c42d9982f78",
+      "source": null,
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": "public/audio/letters/K.wav",
+      "gitBlob": "4ac639b1eeaba23ce458771d5c9e5f8fc9f32ee1",
+      "source": null,
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": "public/audio/letters/L.wav",
+      "gitBlob": "26a727f218d2d9ac3c8908bb612d1ad65a2dd2bc",
+      "source": null,
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": "public/audio/letters/Q.wav",
+      "gitBlob": "2f8afa812049f134be3481741faac716171ba4ed",
+      "source": null,
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": "public/audio/letters/R.wav",
+      "gitBlob": "658ba16ca363b847cdeba6d1dd0bd450bf20abcc",
+      "source": null,
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": "public/audio/letters/S.wav",
+      "gitBlob": "e9b8c5c5d9c84eeb254e32833b919d58c4371a7b",
+      "source": null,
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": "public/audio/letters/T.wav",
+      "gitBlob": "30d876b0e22e48ed2ece0713eba42327fb22d30e",
+      "source": null,
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": "public/icons/icon-192.png",
+      "gitBlob": "c856be5095ec8c0462bda06c5177b217ee46f322",
+      "source": null,
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": "public/icons/icon-512.png",
+      "gitBlob": "2b0777588aabae720ceec4909ad244d0fdc0104e",
+      "source": null,
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": "src/modules/corsi/engine.ts",
+      "gitBlob": "608fc4474453f0c808ee632363f1a52d8aa17d08",
+      "source": null,
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": "src/modules/rsvp/engine.ts",
+      "gitBlob": "759296c711a5c984734fcebc34a28a8d24d80162",
+      "source": null,
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    },
+    {
+      "path": "src/modules/sdmt/View.tsx",
+      "gitBlob": "a5e8eb3f479817a8f18cf4c7e6956d384847ad0d",
+      "source": null,
+      "author": null,
+      "license": null,
+      "commercialRedistribution": "UNVERIFIED",
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+    }
+  ]
+}
