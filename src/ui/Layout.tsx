@@ -197,6 +197,7 @@ export const Layout: React.FC<LayoutProps> = ({
 
   useEffect(() => {
     let active = true;
+    let cleanupVisibility: (() => void) | null = null;
 
     const checkCache = async (): Promise<void> => {
       const ready = await verifyPrecacheReady();
@@ -220,6 +221,17 @@ export const Layout: React.FC<LayoutProps> = ({
         },
         onRegisteredSW(_swUrl, registration) {
           if (registration) {
+            void registration.update().catch(() => undefined);
+            const onVisChange = (): void => {
+              if (document.visibilityState === 'visible') {
+                void registration.update().catch(() => undefined);
+              }
+            };
+            document.addEventListener('visibilitychange', onVisChange);
+            cleanupVisibility = () => {
+              document.removeEventListener('visibilitychange', onVisChange);
+            };
+
             registration.addEventListener('updatefound', () => {
               const installing = registration.installing;
               installing?.addEventListener('statechange', () => {
@@ -241,6 +253,7 @@ export const Layout: React.FC<LayoutProps> = ({
 
     return () => {
       active = false;
+      cleanupVisibility?.();
     };
   }, []);
 
@@ -381,9 +394,36 @@ export const Layout: React.FC<LayoutProps> = ({
             </nav>
           </div>
 
-          <div className="pt-3 mt-3 border-t border-[#c4c6cf]/60 px-2 flex items-center justify-between text-[11px] font-medium text-[#74777f]">
-            <span>{t.nav.footerLocalDb}</span>
-            <span className="text-[#43655a] font-semibold">{t.nav.footerOffline}</span>
+          <div className="pt-3 mt-3 border-t border-[#c4c6cf]/60 space-y-2.5 px-1">
+            <div
+              role="group"
+              aria-label={t.nav.langGroupAria}
+              className="grid grid-cols-3 gap-1 rounded-xl bg-white border border-[#43655a]/45 p-1"
+            >
+              {LOCALE_OPTIONS.map((opt) => {
+                const active = locale === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    data-testid={`lang-sidebar-${opt.id}`}
+                    aria-pressed={active}
+                    onClick={() => setLocale(opt.id)}
+                    className={`min-h-9 px-1.5 rounded-lg text-[11px] font-bold transition-colors ${
+                      active
+                        ? 'bg-brand-primary text-white'
+                        : 'text-[#43474e] hover:bg-[#f2f4f7]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="px-1 flex items-center justify-between text-[11px] font-medium text-[#74777f]">
+              <span>{t.nav.footerLocalDb}</span>
+              <span className="text-[#43655a] font-semibold">{t.nav.footerOffline}</span>
+            </div>
           </div>
         </aside>
       )}
@@ -420,10 +460,20 @@ export const Layout: React.FC<LayoutProps> = ({
                 <div
                   role="group"
                   aria-label={t.nav.langGroupAria}
-                  className="inline-flex items-center rounded-xl bg-white border border-[#c4c6cf]/80 p-1 gap-0.5"
+                  className="inline-flex items-center rounded-xl bg-white border border-[#43655a]/45 p-1 gap-0.5 shadow-xs"
                 >
-                  <span className="px-2 text-[11px] font-semibold text-[#74777f] hidden sm:inline">
-                    {t.nav.langLabel}
+                  <span className="px-1.5 text-[11px] font-semibold text-[#43655a] inline-flex items-center gap-1">
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      className="w-3.5 h-3.5 shrink-0"
+                    >
+                      <circle cx={10} cy={10} r={7.5} stroke="currentColor" strokeWidth={1.6} />
+                      <ellipse cx={10} cy={10} rx={3.5} ry={7.5} stroke="currentColor" strokeWidth={1.4} />
+                      <line x1={2.5} y1={10} x2={17.5} y2={10} stroke="currentColor" strokeWidth={1.4} />
+                    </svg>
+                    <span className="hidden sm:inline">{t.nav.langLabel}</span>
                   </span>
                   {LOCALE_OPTIONS.map((opt) => {
                     const active = locale === opt.id;

@@ -10,8 +10,8 @@ import type { Messages } from './types';
 export const ZH_TW_MESSAGES: Messages = {
   common: {
     brandTitle: '視覺與大腦認知訓練',
-    brandShort: '認知訓練 v2.1',
-    brandSubtitle: 'v2.1 · Clinical Studio',
+    brandShort: '認知訓練 v2.2',
+    brandSubtitle: 'v2.2 · Clinical Studio',
     returnHome: '返回主畫面',
     startTraining: '開始訓練',
     startTest: '開始測驗',

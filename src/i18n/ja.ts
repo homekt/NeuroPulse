@@ -10,8 +10,8 @@ import type { Messages } from './types';
 export const JA_MESSAGES: Messages = {
   common: {
     brandTitle: '視覚・脳認知トレーニング',
-    brandShort: 'NeuroPulse v2.1',
-    brandSubtitle: 'v2.1 · Clinical Studio',
+    brandShort: 'NeuroPulse v2.2',
+    brandSubtitle: 'v2.2 · Clinical Studio',
     returnHome: 'ホームへ戻る',
     startTraining: 'トレーニング開始',
     startTest: 'テスト開始',

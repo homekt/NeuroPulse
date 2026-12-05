@@ -23,6 +23,40 @@ test.describe('Multilingual Support (zh-TW / en / ja)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW');
     await expect(page.getByRole('heading', { name: '個人認知儀表板' })).toBeVisible();
 
+    // Wait for SW precache ready so offline-badge is in its emerald state, then test Dark Mode contrast
+    await expect(
+      page.locator('[data-testid="offline-badge"][data-offline-ready="true"]'),
+    ).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId('btn-theme-toggle').click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+
+    const contrastRatio = await page.evaluate(() => {
+      const el = document.querySelector('[data-testid="offline-badge"]') as HTMLElement | null;
+      if (!el) return 0;
+      const parseRgb = (cssColor: string): [number, number, number] => {
+        const m = cssColor.match(/\d+/g);
+        if (!m || m.length < 3) return [0, 0, 0];
+        return [Number(m[0]), Number(m[1]), Number(m[2])];
+      };
+      const relLum = ([r, g, b]: [number, number, number]): number => {
+        const toLin = (c: number) => {
+          const s = c / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+      };
+      const style = window.getComputedStyle(el);
+      const l1 = relLum(parseRgb(style.color));
+      const l2 = relLum(parseRgb(style.backgroundColor));
+      const lighter = Math.max(l1, l2);
+      const darker = Math.min(l1, l2);
+      return (lighter + 0.05) / (darker + 0.05);
+    });
+    expect(contrastRatio).toBeGreaterThanOrEqual(4.5);
+
+    // Toggle back to light mode
+    await page.getByTestId('btn-theme-toggle').click();
+
     // 2. Switch to English
     await page.getByTestId('lang-en').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -49,8 +83,9 @@ test.describe('Multilingual Support (zh-TW / en / ja)', () => {
     // Restore desktop viewport
     await page.setViewportSize({ width: 1280, height: 800 });
 
-    // 3. Switch to Japanese
-    await page.getByTestId('lang-ja').click();
+    // 3. Switch to Japanese via sidebar language switcher
+    await expect(page.getByTestId('lang-sidebar-ja')).toBeVisible();
+    await page.getByTestId('lang-sidebar-ja').click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
     await expect(page.getByRole('heading', { name: /ストループ検査/ })).toBeVisible();
     await expect(page.getByTestId('module-guide-card')).toContainText(

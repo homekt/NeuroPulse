@@ -288,18 +288,49 @@ html.dark .text-amber-500 {
   color: #fbbf24;
 }
 
-/* Auto-Demo Dark Mode Overrides */
+/* Auto-Demo & Pastel Badge Dark Mode Overrides */
 html.dark .bg-\[\#eef7f4\] {
   background-color: #162a27;
 }
 
+html.dark .bg-\[\#c5ebdd\],
 html.dark .bg-\[\#c5ebdd\]\/80,
+html.dark .bg-\[\#c5ebdd\]\/70,
+html.dark .bg-\[\#c5ebdd\]\/60,
 html.dark .hover\:bg-\[\#c5ebdd\]\/80:hover {
-  background-color: #21423a;
+  background-color: #16382f;
 }
 
 html.dark .text-\[\#002019\] {
   color: #c5ebdd;
+}
+
+html.dark [data-testid="offline-badge"] .bg-\[\#43655a\] {
+  background-color: #4ade80;
+}
+
+html.dark .bg-\[\#d5e3ff\] {
+  background-color: #1b3556;
+}
+
+html.dark .text-\[\#001c3b\] {
+  color: #dbeafe;
+}
+
+html.dark .bg-\[\#ffdcbd\] {
+  background-color: #4a2e12;
+}
+
+html.dark .text-\[\#2c1600\] {
+  color: #fed7aa;
+}
+
+html.dark .bg-\[\#ffdad6\] {
+  background-color: #4c1d24;
+}
+
+html.dark .text-\[\#93000a\] {
+  color: #fecaca;
 }
 
 html.dark .border-\[\#43655a\]\/45,

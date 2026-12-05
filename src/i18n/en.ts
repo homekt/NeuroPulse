@@ -10,8 +10,8 @@ import type { Messages } from './types';
 export const EN_MESSAGES: Messages = {
   common: {
     brandTitle: 'Cognitive & Visual Trainer',
-    brandShort: 'NeuroPulse v2.1',
-    brandSubtitle: 'v2.1 · Clinical Studio',
+    brandShort: 'NeuroPulse v2.2',
+    brandSubtitle: 'v2.2 · Clinical Studio',
     returnHome: 'Dashboard',
     startTraining: 'Start Training',
     startTest: 'Start Test',
