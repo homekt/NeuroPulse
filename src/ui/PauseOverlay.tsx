@@ -6,6 +6,7 @@
  */
 
 import React from 'react';
+import { useI18n } from '../i18n/context';
 
 export interface PauseOverlayProps {
   readonly visible: boolean;
@@ -22,6 +23,7 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({
   onAbandon,
   onReturnHome,
 }) => {
+  const { t } = useI18n();
   if (!visible) return null;
 
   return (
@@ -38,10 +40,10 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({
             {moduleTitle}
           </span>
           <h2 id="pause-dialog-title" className="text-xl font-bold text-brand-primary">
-            測驗已暫停
+            {t.pause.title}
           </h2>
           <p className="text-xs sm:text-sm text-[#43474e]">
-            暫停期間不計入有效訓練時間，刺激畫面已暫時隱藏。
+            {t.pause.description}
           </p>
         </div>
 
@@ -55,7 +57,7 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({
             }}
             className="btn-tactile w-full min-h-12 px-5 rounded-xl bg-brand-primary text-white text-sm font-semibold hover:opacity-95"
           >
-            繼續測驗
+            {t.pause.resume}
           </button>
 
           <button
@@ -67,7 +69,7 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({
             }}
             className="btn-tactile w-full min-h-12 px-5 rounded-xl bg-white hover:bg-[#ffdad6]/50 border border-[#ba1a1a]/35 text-[#ba1a1a] text-sm font-semibold"
           >
-            放棄本輪測驗
+            {t.pause.abandon}
           </button>
 
           <button
@@ -76,7 +78,7 @@ export const PauseOverlay: React.FC<PauseOverlayProps> = ({
             onClick={onReturnHome}
             className="btn-tactile w-full min-h-12 px-5 rounded-xl bg-[#f2f4f7] hover:bg-[#e6e8eb] text-[#43474e] text-sm font-semibold"
           >
-            返回主畫面
+            {t.pause.returnHome}
           </button>
         </div>
       </div>

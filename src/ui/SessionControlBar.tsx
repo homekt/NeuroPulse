@@ -7,6 +7,7 @@
 
 import React from 'react';
 import type { SessionPhase } from '../core/types';
+import { useI18n } from '../i18n/context';
 
 export interface StatusMetricItem {
   label: string;
@@ -43,6 +44,7 @@ export const SessionControlBar: React.FC<SessionControlBarProps> = ({
   isDemo = false,
   onStopDemo,
 }) => {
+  const { t } = useI18n();
   const isActiveSession = phase === 'RUNNING' || phase === 'PAUSED' || phase === 'COUNTDOWN';
 
   return (
@@ -70,7 +72,7 @@ export const SessionControlBar: React.FC<SessionControlBarProps> = ({
                 strokeLinejoin="round"
               />
             </svg>
-            <span>返回主畫面</span>
+            <span>{t.common.returnHome}</span>
           </button>
 
           <div className="h-5 w-px bg-[#c4c6cf]/70 hidden sm:block shrink-0" />
@@ -115,7 +117,7 @@ export const SessionControlBar: React.FC<SessionControlBarProps> = ({
             <>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#c5ebdd]/80 text-[#002019] text-xs font-bold">
                 <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[#43655a] demo-pulse-dot" />
-                自動展示中（不計成績）
+                {t.common.demoHeaderBadge}
               </span>
               {onStopDemo && (
                 <button
@@ -124,7 +126,7 @@ export const SessionControlBar: React.FC<SessionControlBarProps> = ({
                   onClick={onStopDemo}
                   className="btn-tactile min-h-12 px-4 rounded-xl bg-white hover:bg-[#f2f4f7] border border-[#c4c6cf] text-[#191c1e] text-xs sm:text-sm font-semibold"
                 >
-                  停止展示
+                  {t.common.stopDemo}
                 </button>
               )}
             </>
@@ -142,7 +144,7 @@ export const SessionControlBar: React.FC<SessionControlBarProps> = ({
                   <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 shrink-0">
                     <path d="M6.5 4.5L15.5 10L6.5 15.5V4.5Z" />
                   </svg>
-                  <span>自動展示</span>
+                  <span>{t.common.autoDemo}</span>
                 </button>
               )}
               {rightSlot}
@@ -168,7 +170,7 @@ export const SessionControlBar: React.FC<SessionControlBarProps> = ({
                       <path d="M6 4.5H8.5V15.5H6V4.5ZM11.5 4.5H14V15.5H11.5V4.5Z" />
                     )}
                   </svg>
-                  <span>{phase === 'PAUSED' ? '繼續' : '暫停 (Esc)'}</span>
+                  <span>{phase === 'PAUSED' ? t.common.resume : t.common.pause}</span>
                 </button>
               )}
 
@@ -182,7 +184,7 @@ export const SessionControlBar: React.FC<SessionControlBarProps> = ({
                   }}
                   className="btn-tactile min-h-12 px-4 rounded-xl bg-white hover:bg-[#ffdad6]/50 border border-[#ba1a1a]/35 text-[#ba1a1a] text-xs sm:text-sm font-semibold"
                 >
-                  放棄測驗
+                  {t.common.abandon}
                 </button>
               )}
             </>

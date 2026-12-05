@@ -11,6 +11,7 @@ import { DemoScheduler, FLANKER_DEMO_TRIALS } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { InputDevice, SessionPhase, SessionRecord, TrialRecord } from '../../core/types';
+import { useI18n } from '../../i18n/context';
 import { db } from '../../storage/db';
 import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
@@ -41,6 +42,8 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
   onSessionSaved,
   onReturnHome,
 }) => {
+  const { t } = useI18n();
+  const mf = t.modules.flanker;
   const [phase, setPhase] = useState<SessionPhase>('IDLE');
   const [stage, setStage] = useState<StageDisplay>('IDLE');
   const [stimuli, setStimuli] = useState<FlankerStimulus[]>([]);
@@ -271,31 +274,29 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
     setDemoStage('FIXATION');
     setDemoPressedDir(null);
     setDemoStepLabel(`1 / ${total}`);
-    setDemoCaption('規則：忽略兩側干擾箭頭，只依「正中央箭頭」方向作答（正式測驗僅閃現 200ms）。');
+    setDemoCaption(mf.demoRule);
 
     const trialDuration = 1750;
     FLANKER_DEMO_TRIALS.forEach((stim, idx) => {
       const base = idx * trialDuration;
-      const dirLabel = stim.expectedDirection === 'left' ? '← 向左' : '向右 →';
+      const dirLabel = stim.expectedDirection === 'left' ? mf.leftLabel : mf.rightLabel;
 
       scheduler.schedule(token, base, () => {
         setDemoStim(stim);
         setDemoStage('FIXATION');
         setDemoPressedDir(null);
         setDemoStepLabel(`${idx + 1} / ${total}`);
-        setDemoCaption(`第 ${idx + 1} 題：注視中央「+」準備`);
+        setDemoCaption(mf.demoFixation(idx + 1));
       });
 
       scheduler.schedule(token, base + 300, () => {
         setDemoStage('STIMULUS');
         if (stim.condition === 'incongruent') {
-          setDemoCaption(
-            `干擾試次「${stim.stimulus}」：兩側相反箭頭是干擾，只看橙色正中央箭頭 → 應選「${dirLabel}」`,
-          );
+          setDemoCaption(mf.demoIncongruent(stim.stimulus, dirLabel));
         } else if (stim.condition === 'neutral') {
-          setDemoCaption(`中性試次「${stim.stimulus}」：中央箭頭指向 → 應選「${dirLabel}」`);
+          setDemoCaption(mf.demoNeutral(stim.stimulus, dirLabel));
         } else {
-          setDemoCaption(`一致試次「${stim.stimulus}」：中央與兩側同向 → 應選「${dirLabel}」`);
+          setDemoCaption(mf.demoCongruent(stim.stimulus, dirLabel));
         }
       });
 
@@ -308,9 +309,9 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
     scheduler.schedule(token, total * trialDuration, () => {
       setDemoPressedDir(null);
       setDemoState('done');
-      setDemoCaption('示範完成！正式測驗共 60 題，每題刺激幀鎖定閃現 200ms。');
+      setDemoCaption(mf.demoDone);
     });
-  }, [clearTimers]);
+  }, [clearTimers, mf]);
 
   const submitDirection = useCallback(
     (dir: FlankerDirection, device: InputDevice) => {
@@ -400,10 +401,10 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
   const currentStim = stimuli[trialIdx];
 
   return (
-    <section aria-label="側翼任務訓練" className="max-w-5xl mx-auto space-y-5">
+    <section aria-label={mf.sectionAria} className="max-w-5xl mx-auto space-y-5">
       <SessionControlBar
-        moduleTitle="5. 側翼任務（Flanker）"
-        variantBadge="左右均衡 60 題"
+        moduleTitle={mf.controlTitle}
+        variantBadge={mf.badge}
         phase={phase}
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
@@ -412,8 +413,8 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
         isDemo={demoState !== 'idle'}
         onStopDemo={stopDemo}
         statusItems={[
-          { label: '進度', value: `${trialIdx + 1} / ${stimuli.length}`, tone: 'primary' },
-          { label: '閃現', value: '200ms', tone: 'neutral' },
+          { label: mf.statusProgress, value: `${trialIdx + 1} / ${stimuli.length}`, tone: 'primary' },
+          { label: mf.statusFlash, value: '200ms', tone: 'neutral' },
         ]}
         rightSlot={
           <button
@@ -423,7 +424,7 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
             }}
             className="btn-tactile min-h-12 px-5 rounded-xl bg-brand-primary text-white font-semibold text-sm hover:opacity-95"
           >
-            開始測驗（60 題）
+            {mf.startBtn}
           </button>
         }
       />
@@ -440,7 +441,7 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-5">
         <PauseOverlay
           visible={phase === 'PAUSED'}
-          moduleTitle="5. 側翼任務（Flanker）"
+          moduleTitle={mf.controlTitle}
           onResume={handlePauseToggle}
           onAbandon={handleAbandon}
           onReturnHome={handleReturnHomeSafe}
@@ -451,7 +452,7 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
             <div className="h-56 rounded-2xl border border-[#c4c6cf]/60 bg-[#f7f9fc] flex flex-col items-center justify-center gap-3 select-none">
               {phase !== 'RUNNING' && demoState === 'idle' && (
                 <p className="text-[#43474e] text-sm px-4 text-center">
-                  僅依「中央箭頭方向」作答（← / → 鍵、F / J 鍵或下方左右按鈕），刺激閃現 200ms
+                  {mf.idleHint}
                 </p>
               )}
               {((phase === 'RUNNING' && stage === 'FIXATION') ||
@@ -464,7 +465,7 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
                 </span>
               )}
               {phase === 'RUNNING' && (stage === 'BLANK' || stage === 'ITI') && (
-                <span className="text-sm text-[#74777f]">請作答...</span>
+                <span className="text-sm text-[#74777f]">{mf.respondPrompt}</span>
               )}
               {demoState !== 'idle' && demoStage !== 'FIXATION' && demoStim && (
                 <>
@@ -477,7 +478,7 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
                   </div>
                   {demoStage === 'FEEDBACK' && (
                     <span className="px-3 py-1 rounded-full bg-[#c5ebdd] text-[#002019] text-xs font-bold">
-                      ✓ 正確判定中央方向
+                      {mf.demoFeedbackOk}
                     </span>
                   )}
                 </>
@@ -499,8 +500,8 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
                 }`}
               >
                 {demoState !== 'idle' && demoPressedDir === 'left'
-                  ? '✓ ← 向左 (← / F)'
-                  : '← 向左 (← / F)'}
+                  ? `✓ ${mf.leftLabel}`
+                  : mf.leftLabel}
               </button>
               <button
                 type="button"
@@ -516,8 +517,8 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
                 }`}
               >
                 {demoState !== 'idle' && demoPressedDir === 'right'
-                  ? '✓ 向右 → (→ / J)'
-                  : '向右 → (→ / J)'}
+                  ? `✓ ${mf.rightLabel}`
+                  : mf.rightLabel}
               </button>
             </div>
           </>
@@ -532,14 +533,14 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
             onReturnHome={handleReturnHomeSafe}
             metrics={[
               {
-                label: '側翼干擾效應',
+                label: mf.summaryEffect,
                 value: Number.isNaN(lastSummary.primaryMetricValue)
-                  ? '有效試次不足'
+                  ? t.common.naInsufficient
                   : `${lastSummary.primaryMetricValue >= 0 ? '+' : ''}${lastSummary.primaryMetricValue.toFixed(1)} ms`,
                 accent: 'primary',
               },
               {
-                label: '正確率',
+                label: mf.summaryAccuracy,
                 value:
                   lastSummary.accuracy !== null
                     ? `${Math.round(lastSummary.accuracy * 100)}%`
@@ -547,14 +548,14 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
                 accent: 'success',
               },
               {
-                label: '有效平均反應時',
+                label: mf.summaryMeanRt,
                 value:
                   lastSummary.meanReactionTimeMs !== null
                     ? `${Math.round(lastSummary.meanReactionTimeMs)} ms`
-                    : '有效試次不足',
+                    : t.common.naInsufficient,
               },
               {
-                label: '輸入歸類',
+                label: mf.summaryInput,
                 value: lastSummary.inputProfile,
               },
             ]}

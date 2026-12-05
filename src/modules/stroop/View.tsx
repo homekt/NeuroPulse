@@ -7,10 +7,11 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FrameClock } from '../../core/clock';
-import { DemoScheduler, STROOP_DEMO_TRIALS } from '../../core/demoRunner';
+import { DemoScheduler, getStroopDemoTrials } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { InputDevice, SessionPhase, SessionRecord, TrialRecord } from '../../core/types';
+import { useI18n } from '../../i18n/context';
 import { db } from '../../storage/db';
 import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
@@ -20,6 +21,7 @@ import { SessionSummaryCard } from '../../ui/SessionSummaryCard';
 import {
   computeStroopMetrics,
   generateStroopTrials,
+  getStroopColorLabel,
   STROOP_COLOR_META,
   STROOP_RESPONSE_WINDOW_MS,
   type StroopColor,
@@ -55,6 +57,8 @@ export const StroopView: React.FC<StroopViewProps> = ({
   onSessionSaved,
   onReturnHome,
 }) => {
+  const { locale, t } = useI18n();
+  const ms = t.modules.stroop;
   const [phase, setPhase] = useState<SessionPhase>('IDLE');
   const [stimuli, setStimuli] = useState<StroopStimulus[]>([]);
   const [trialIdx, setTrialIdx] = useState(0);
@@ -260,19 +264,21 @@ export const StroopView: React.FC<StroopViewProps> = ({
     setLastSummary(null);
 
     const token = scheduler.beginRun();
-    const total = STROOP_DEMO_TRIALS.length;
+    const demoTrials = getStroopDemoTrials(locale);
+    const total = demoTrials.length;
     setDemoState('playing');
     setDemoStim(null);
     setDemoShowFixation(true);
     setDemoPressedColor(null);
     setDemoFeedback('');
     setDemoStepLabel(`1 / ${total}`);
-    setDemoCaption('規則：忽略文字語義，只依「字體墨水顏色」作答！');
+    setDemoCaption(ms.demoRule);
 
     const trialDuration = 1900;
-    STROOP_DEMO_TRIALS.forEach((stim, idx) => {
+    demoTrials.forEach((stim, idx) => {
       const base = idx * trialDuration;
       const meta = STROOP_COLOR_META[stim.inkColor];
+      const inkLabel = getStroopColorLabel(stim.inkColor, locale);
 
       scheduler.schedule(token, base, () => {
         setDemoShowFixation(true);
@@ -280,38 +286,32 @@ export const StroopView: React.FC<StroopViewProps> = ({
         setDemoPressedColor(null);
         setDemoFeedback('');
         setDemoStepLabel(`${idx + 1} / ${total}`);
-        setDemoCaption(`第 ${idx + 1} 題：注視中央「+」準備`);
+        setDemoCaption(ms.demoFixation(idx + 1));
       });
 
       scheduler.schedule(token, base + 320, () => {
         setDemoShowFixation(false);
         if (stim.condition === 'incongruent') {
-          setDemoCaption(
-            `文字寫「${stim.wordText}」，但墨水是「${meta.label}」→ 忽略字義，點選「${meta.label} (${meta.keyHint})」！`,
-          );
+          setDemoCaption(ms.demoIncongruent(stim.wordText, inkLabel, meta.keyHint));
         } else if (stim.condition === 'neutral') {
-          setDemoCaption(
-            `中性字元「${stim.wordText}」，墨水是「${meta.label}」→ 點選「${meta.label} (${meta.keyHint})」`,
-          );
+          setDemoCaption(ms.demoNeutral(stim.wordText, inkLabel, meta.keyHint));
         } else {
-          setDemoCaption(
-            `一致試次：文字與墨水皆為「${meta.label}」→ 點選「${meta.label} (${meta.keyHint})」`,
-          );
+          setDemoCaption(ms.demoCongruent(inkLabel, meta.keyHint));
         }
       });
 
       scheduler.schedule(token, base + 1150, () => {
         setDemoPressedColor(stim.inkColor);
-        setDemoFeedback(`✓ 命中墨水顏色「${meta.label}」`);
+        setDemoFeedback(ms.demoFeedbackHit(inkLabel));
       });
     });
 
     scheduler.schedule(token, total * trialDuration, () => {
       setDemoPressedColor(null);
       setDemoState('done');
-      setDemoCaption('示範完成！正式測驗共 48 題，過濾逾時與極速搶答後計算 Stroop 干擾效應。');
+      setDemoCaption(ms.demoDone);
     });
-  }, [clearTimers]);
+  }, [clearTimers, locale, ms]);
 
   const submitAnswer = useCallback(
     (color: StroopColor, device: InputDevice) => {
@@ -383,7 +383,7 @@ export const StroopView: React.FC<StroopViewProps> = ({
     input.recordControlInteraction(classifyPointerEvent(e));
     clock.resetQualityFlags();
 
-    const list = generateStroopTrials();
+    const list = generateStroopTrials(Math.random, locale);
     stimuliRef.current = list;
     setStimuli(list);
     trialsRef.current = [];
@@ -398,10 +398,10 @@ export const StroopView: React.FC<StroopViewProps> = ({
   const currentStim = stimuli[trialIdx];
 
   return (
-    <section aria-label="史楚普測驗" className="max-w-5xl mx-auto space-y-5">
+    <section aria-label={ms.sectionAria} className="max-w-5xl mx-auto space-y-5">
       <SessionControlBar
-        moduleTitle="4. 史楚普測驗（Stroop）"
-        variantBadge="標準 48 題"
+        moduleTitle={ms.controlTitle}
+        variantBadge={ms.badge}
         phase={phase}
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
@@ -410,8 +410,8 @@ export const StroopView: React.FC<StroopViewProps> = ({
         isDemo={demoState !== 'idle'}
         onStopDemo={stopDemo}
         statusItems={[
-          { label: '進度', value: `${trialIdx + 1} / ${stimuli.length}`, tone: 'primary' },
-          { label: '反應窗', value: '2.5s', tone: 'neutral' },
+          { label: ms.statusProgress, value: `${trialIdx + 1} / ${stimuli.length}`, tone: 'primary' },
+          { label: ms.statusWindow, value: '2.5s', tone: 'neutral' },
         ]}
         rightSlot={
           <button
@@ -419,7 +419,7 @@ export const StroopView: React.FC<StroopViewProps> = ({
             onPointerDown={handleStart}
             className="btn-tactile min-h-12 px-5 rounded-xl bg-brand-primary text-white font-semibold text-sm hover:opacity-95"
           >
-            開始測驗（48 題）
+            {ms.startBtn}
           </button>
         }
       />
@@ -436,7 +436,7 @@ export const StroopView: React.FC<StroopViewProps> = ({
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-5">
         <PauseOverlay
           visible={phase === 'PAUSED'}
-          moduleTitle="4. 史楚普測驗（Stroop）"
+          moduleTitle={ms.controlTitle}
           onResume={handlePauseToggle}
           onAbandon={handleAbandon}
           onReturnHome={handleReturnHomeSafe}
@@ -447,7 +447,7 @@ export const StroopView: React.FC<StroopViewProps> = ({
             <div className="h-56 rounded-2xl border border-[#c4c6cf]/60 bg-[#f7f9fc] flex flex-col items-center justify-center gap-3 select-none">
               {phase !== 'RUNNING' && demoState === 'idle' && (
                 <p className="text-[#43474e] text-sm px-4 text-center">
-                  忽略文字語義，依「字體墨水顏色」作答（鍵盤 R/G/B/Y 或 1~4，或下方四色按鈕）
+                  {ms.idleHint}
                 </p>
               )}
               {((phase === 'RUNNING' && showFixation) ||
@@ -480,6 +480,7 @@ export const StroopView: React.FC<StroopViewProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {(['red', 'green', 'blue', 'yellow'] as const).map((color) => {
                 const meta = STROOP_COLOR_META[color];
+                const label = getStroopColorLabel(color, locale);
                 const isDemoPressed = demoState !== 'idle' && demoPressedColor === color;
                 return (
                   <button
@@ -496,7 +497,7 @@ export const StroopView: React.FC<StroopViewProps> = ({
                         : ''
                     }`}
                   >
-                    {isDemoPressed ? `✓ ${meta.label} (${meta.keyHint})` : `${meta.label} (${meta.keyHint})`}
+                    {isDemoPressed ? `✓ ${label} (${meta.keyHint})` : `${label} (${meta.keyHint})`}
                   </button>
                 );
               })}
@@ -511,14 +512,14 @@ export const StroopView: React.FC<StroopViewProps> = ({
             onReturnHome={handleReturnHomeSafe}
             metrics={[
               {
-                label: '干擾效應 Stroop Effect',
+                label: ms.summaryEffect,
                 value: Number.isNaN(lastSummary.primaryMetricValue)
-                  ? '有效試次不足'
+                  ? t.common.naInsufficient
                   : `${lastSummary.primaryMetricValue >= 0 ? '+' : ''}${lastSummary.primaryMetricValue.toFixed(1)} ms`,
                 accent: 'primary',
               },
               {
-                label: '整體正確率',
+                label: ms.summaryAccuracy,
                 value:
                   lastSummary.accuracy !== null
                     ? `${Math.round(lastSummary.accuracy * 100)}%`
@@ -526,14 +527,14 @@ export const StroopView: React.FC<StroopViewProps> = ({
                 accent: 'success',
               },
               {
-                label: '有效平均反應時',
+                label: ms.summaryMeanRt,
                 value:
                   lastSummary.meanReactionTimeMs !== null
                     ? `${Math.round(lastSummary.meanReactionTimeMs)} ms`
-                    : '有效試次不足',
+                    : t.common.naInsufficient,
               },
               {
-                label: '輸入歸類',
+                label: ms.summaryInput,
                 value: lastSummary.inputProfile,
               },
             ]}

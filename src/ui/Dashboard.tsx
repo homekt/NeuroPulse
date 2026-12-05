@@ -12,6 +12,7 @@ import {
   formatSessionDateTime,
   formatSessionMetric,
 } from '../data/moduleGuides';
+import { useI18n } from '../i18n/context';
 import { computeTmtSwitchingCost } from '../modules/tmt/engine';
 import { exportBackupJson, exportSessionsCsv, importBackupJson } from '../storage/backup';
 import { db } from '../storage/db';
@@ -31,23 +32,21 @@ const PAD_B = 36;
 
 const TRACK_STYLES: Record<
   Exclude<SessionInputProfile, 'mixed'>,
-  { label: string; stroke: string; dash?: string }
+  { stroke: string; dash?: string }
 > = {
-  keyboard: { label: '鍵盤（實線）', stroke: '#022448' },
-  touch: { label: '觸控（虛線）', stroke: '#43655a', dash: '8 5' },
-  mouse: { label: '滑鼠（點線）', stroke: '#64748B', dash: '2 4' },
+  keyboard: { stroke: '#022448' },
+  touch: { stroke: '#43655a', dash: '8 5' },
+  mouse: { stroke: '#64748B', dash: '2 4' },
 };
 
-const DOMAIN_META: Record<
-  ModuleNavItem['category'],
-  { title: string; pillClass: string }
-> = {
-  spatial: { title: '空間與視覺搜尋', pillClass: 'bg-[#c5ebdd] text-[#002019]' },
-  speed: { title: '極速反應與抑制控制', pillClass: 'bg-[#d5e3ff] text-[#001c3b]' },
-  memory: { title: '工作記憶與序列', pillClass: 'bg-[#ffdcbd] text-[#2c1600]' },
+const DOMAIN_PILL_CLASSES: Record<ModuleNavItem['category'], string> = {
+  spatial: 'bg-[#c5ebdd] text-[#002019]',
+  speed: 'bg-[#d5e3ff] text-[#001c3b]',
+  memory: 'bg-[#ffdcbd] text-[#2c1600]',
 };
 
 export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchModule }) => {
+  const { locale, t } = useI18n();
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [selectedModule, setSelectedModule] = useState<ModuleId>('schulte');
   const [historyFilter, setHistoryFilter] = useState<'all' | ModuleId>('all');
@@ -83,10 +82,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
   }, [historyFilter, sessions]);
 
   const switchingCost = useMemo(() => computeTmtSwitchingCost(sessions), [sessions]);
-  const selectedNav = useMemo(
-    () => MODULE_NAV_ITEMS.find((m) => m.id === selectedModule) ?? MODULE_NAV_ITEMS[0]!,
-    [selectedModule],
-  );
+  const selectedLocalizedNav = t.nav.modules[selectedModule];
 
   const chartData = useMemo(() => {
     if (moduleSessions.length === 0) return null;
@@ -140,13 +136,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
   const handleExportJson = async (): Promise<void> => {
     const json = await exportBackupJson(db);
     triggerDownload(json, `cognitive-trainer-backup-${Date.now()}.json`, 'application/json');
-    setBackupMessage({ type: 'ok', text: '已匯出 JSON 備份檔。' });
+    setBackupMessage({ type: 'ok', text: t.dashboard.exportJsonOk });
   };
 
   const handleExportCsv = (): void => {
     const csv = exportSessionsCsv(sessions);
     triggerDownload(csv, `cognitive-trainer-report-${Date.now()}.csv`, 'text/csv;charset=utf-8');
-    setBackupMessage({ type: 'ok', text: '已匯出 CSV 報表。' });
+    setBackupMessage({ type: 'ok', text: t.dashboard.exportCsvOk });
   };
 
   const handleImportJson = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
@@ -158,12 +154,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
       await loadSessions();
       setBackupMessage({
         type: 'ok',
-        text: `匯入成功：新增 ${res.importedSessions} 筆紀錄，略過 ${res.skippedDuplicates} 筆重複紀錄。`,
+        text: t.dashboard.importOk(res.importedSessions, res.skippedDuplicates),
       });
     } catch (err) {
       setBackupMessage({
         type: 'err',
-        text: err instanceof Error ? err.message : '匯入失敗，資料庫維持原狀。',
+        text: err instanceof Error ? err.message : t.dashboard.importErrFallback,
       });
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -182,10 +178,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-brand-primary">
-            個人認知儀表板
+            {t.dashboard.title}
           </h1>
           <p className="text-xs sm:text-sm text-[#43474e]">
-            100% 本機 IndexedDB 儲存，依作答輸入裝置分軌繪製進步曲線，排除跨硬體延遲污染。
+            {t.dashboard.subtitle}
           </p>
         </div>
 
@@ -197,10 +193,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
             }}
             className="btn-tactile min-h-12 px-4 rounded-xl bg-white hover:bg-[#f2f4f7] border border-[#c4c6cf] text-[#191c1e] text-xs sm:text-sm font-semibold"
           >
-            匯出 JSON 備份
+            {t.dashboard.exportJson}
           </button>
           <label className="btn-tactile min-h-12 px-4 rounded-xl bg-white hover:bg-[#f2f4f7] border border-[#c4c6cf] text-[#191c1e] text-xs sm:text-sm font-semibold inline-flex items-center cursor-pointer">
-            還原 JSON 備份
+            {t.dashboard.importJson}
             <input
               ref={fileInputRef}
               type="file"
@@ -216,7 +212,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
             onClick={handleExportCsv}
             className="btn-tactile min-h-12 px-4 rounded-xl bg-brand-navy text-white text-xs sm:text-sm font-semibold hover:opacity-95"
           >
-            匯出 CSV 報表
+            {t.dashboard.exportCsv}
           </button>
         </div>
       </div>
@@ -240,21 +236,21 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-brand-primary">
-                三軌輸入裝置基準線趨勢圖
+                {t.dashboard.chartTitle}
               </h2>
               <p className="text-xs text-[#74777f]">
-                依作答輸入裝置獨立繪製，避免鍵盤與觸控延遲混淆進步幅度。
+                {t.dashboard.chartSubtitle}
               </p>
             </div>
             <select
-              aria-label="選擇趨勢圖模組"
+              aria-label={t.dashboard.chartSelectAria}
               value={selectedModule}
               onChange={(e) => setSelectedModule(e.target.value as ModuleId)}
               className="min-h-12 px-3.5 rounded-xl border border-[#c4c6cf] bg-[#f7f9fc] text-sm font-semibold text-[#191c1e]"
             >
               {MODULE_NAV_ITEMS.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.label}
+                  {t.nav.modules[item.id].label}
                 </option>
               ))}
             </select>
@@ -262,16 +258,16 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
 
           <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#43474e]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-4 h-0.5 bg-[#022448] inline-block" /> 鍵盤（實線）
+              <span className="w-4 h-0.5 bg-[#022448] inline-block" /> {t.dashboard.tracks.keyboard}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-4 border-t-2 border-dashed border-[#43655a] inline-block" /> 觸控（虛線）
+              <span className="w-4 border-t-2 border-dashed border-[#43655a] inline-block" /> {t.dashboard.tracks.touch}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-4 border-t-2 border-dotted border-[#64748B] inline-block" /> 滑鼠（點線）
+              <span className="w-4 border-t-2 border-dotted border-[#64748B] inline-block" /> {t.dashboard.tracks.mouse}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#fdba74] border border-[#2c1600] inline-block" /> 混合（散點）
+              <span className="w-2.5 h-2.5 rounded-full bg-[#fdba74] border border-[#2c1600] inline-block" /> {t.dashboard.tracks.mixed}
             </span>
           </div>
 
@@ -281,7 +277,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
                 viewBox={`0 0 ${CHART_W} ${CHART_H}`}
                 className="w-full h-auto block"
                 role="img"
-                aria-label="三軌認知指標趨勢圖"
+                aria-label={t.dashboard.chartSvgAria}
               >
                 {chartData.ticks.map((tick) => (
                   <g key={tick.y}>
@@ -369,7 +365,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
             </div>
           ) : (
             <div className="py-14 rounded-xl bg-[#f7f9fc] border border-dashed border-[#c4c6cf] text-center text-sm text-[#74777f]">
-              「{selectedNav.label}」尚無紀錄，完成一輪訓練後將在此繪製分軌曲線。
+              {t.dashboard.emptyChart(selectedLocalizedNav.label)}
             </div>
           )}
         </div>
@@ -377,20 +373,20 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
         {/* Right 4-Col Stacked KPI Column */}
         <div className="lg:col-span-4 flex flex-col gap-4">
           <div className="bg-white rounded-2xl border border-[#c4c6cf]/60 p-5 shadow-studio">
-            <div className="text-xs font-semibold text-[#74777f]">累計完成場次</div>
+            <div className="text-xs font-semibold text-[#74777f]">{t.dashboard.totalSessionsLabel}</div>
             <div className="mt-1.5 flex items-baseline gap-2.5">
               <span className="text-3xl font-extrabold text-brand-primary tabular-nums">
                 {sessions.length}
               </span>
               <span className="text-xs font-medium text-[#43655a] bg-[#c5ebdd]/70 px-2 py-0.5 rounded-full">
-                本機永久保存
+                {t.dashboard.savedLocallyBadge}
               </span>
             </div>
           </div>
 
           <div className="bg-white rounded-2xl border border-[#c4c6cf]/60 p-5 shadow-studio flex-1">
             <div className="text-xs font-semibold text-[#74777f]">
-              TMT 轉換成本 (ΔT = TMT-B − TMT-A)
+              {t.dashboard.tmtCostTitle}
             </div>
             {switchingCost ? (
               <div className="mt-1.5 space-y-1">
@@ -398,25 +394,25 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
                   {(switchingCost.deltaMs / 1000).toFixed(2)} s
                 </div>
                 <p className="text-xs text-[#43474e]">
-                  {Math.round(switchingCost.deltaMs)} ms · 同裝置 {switchingCost.inputProfile}（24h 內配對）
+                  {t.dashboard.tmtCostSub(Math.round(switchingCost.deltaMs), switchingCost.inputProfile)}
                 </p>
               </div>
             ) : (
               <p className="mt-2 text-xs text-[#74777f] leading-relaxed">
-                尚無同裝置 24 小時內配對的 TMT-A 與 TMT-B 紀錄。
+                {t.dashboard.tmtCostEmpty}
               </p>
             )}
           </div>
 
           <div className="bg-brand-primary rounded-2xl p-5 text-white shadow-studio space-y-3">
-            <div className="text-xs font-medium text-[#adc8f5]">快速進入訓練（含原理與方法說明）</div>
-            <div className="text-lg font-bold">{selectedNav.label}</div>
+            <div className="text-xs font-medium text-[#adc8f5]">{t.dashboard.quickLaunchHint}</div>
+            <div className="text-lg font-bold">{selectedLocalizedNav.label}</div>
             <button
               type="button"
               onClick={() => onLaunchModule(selectedModule)}
               className="btn-tactile w-full min-h-12 px-4 rounded-xl bg-white text-brand-primary text-sm font-bold hover:bg-[#f2f4f7]"
             >
-              前往訓練 →
+              {t.dashboard.quickLaunchBtn}
             </button>
           </div>
         </div>
@@ -424,21 +420,23 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
 
       {/* 9 Training Modules Studio Grid */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-brand-primary">認知訓練模組工作室</h2>
-          <span className="text-xs font-medium text-[#74777f]">3 大領域 · 9 項標準化範式（內建原理與紀錄）</span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-brand-primary">{t.dashboard.studioTitle}</h2>
+          <span className="text-xs font-medium text-[#74777f]">{t.dashboard.studioSubtitle}</span>
         </div>
 
         {(['spatial', 'speed', 'memory'] as const).map((cat) => {
-          const meta = DOMAIN_META[cat];
+          const domainTitle = t.nav.categories[cat];
+          const pillClass = DOMAIN_PILL_CLASSES[cat];
           const items = MODULE_NAV_ITEMS.filter((m) => m.category === cat);
           return (
             <div key={cat} className="space-y-2.5">
-              <div className="text-xs font-bold text-[#43474e] tracking-wide">{meta.title}</div>
+              <div className="text-xs font-bold text-[#43474e] tracking-wide">{domainTitle}</div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {items.map((item) => {
                   const modSessions = sessions.filter((s) => s.moduleId === item.id);
                   const pb = computePersonalBest(item.id, modSessions);
+                  const localized = t.nav.modules[item.id];
                   return (
                     <div
                       key={item.id}
@@ -447,25 +445,28 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${meta.pillClass}`}
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${pillClass}`}
                           >
-                            {meta.title}
+                            {domainTitle}
                           </span>
                           <span className="text-[11px] font-medium text-[#74777f] tabular-nums">
                             {modSessions.length > 0
-                              ? `${modSessions.length} 場 · 最佳 ${pb ? formatSessionMetric(pb) : 'N/A'}`
-                              : '尚未紀錄'}
+                              ? t.dashboard.sessionsBest(
+                                  modSessions.length,
+                                  pb ? formatSessionMetric(pb, locale) : 'N/A',
+                                )
+                              : t.dashboard.noRecordYet}
                           </span>
                         </div>
-                        <h3 className="text-base font-bold text-brand-primary">{item.label}</h3>
-                        <p className="text-xs text-[#43474e] leading-relaxed">{item.description}</p>
+                        <h3 className="text-base font-bold text-brand-primary">{localized.label}</h3>
+                        <p className="text-xs text-[#43474e] leading-relaxed">{localized.description}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => onLaunchModule(item.id)}
                         className="btn-tactile w-full min-h-12 px-4 rounded-xl bg-[#f2f4f7] hover:bg-[#e6e8eb] text-brand-primary text-sm font-semibold flex items-center justify-between"
                       >
-                        <span>開始訓練與查看說明</span>
+                        <span>{t.dashboard.launchCardBtn}</span>
                         <span aria-hidden="true">→</span>
                       </button>
                     </div>
@@ -481,39 +482,39 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/60 p-5 sm:p-6 shadow-studio space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-brand-primary">近期訓練場次紀錄</h2>
-            <span className="text-xs text-[#74777f]">顯示最近 20 筆本機紀錄</span>
+            <h2 className="text-base font-bold text-brand-primary">{t.dashboard.recentTitle}</h2>
+            <span className="text-xs text-[#74777f]">{t.dashboard.recentSubtitle}</span>
           </div>
 
           <select
-            aria-label="篩選模組歷史紀錄"
+            aria-label={t.dashboard.filterAria}
             value={historyFilter}
             onChange={(e) => setHistoryFilter(e.target.value as 'all' | ModuleId)}
             className="min-h-12 px-3 rounded-xl border border-[#c4c6cf] bg-[#f7f9fc] text-xs sm:text-sm font-semibold text-[#191c1e]"
           >
-            <option value="all">全部模組</option>
+            <option value="all">{t.dashboard.filterAll}</option>
             {MODULE_NAV_ITEMS.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.label}
+                {t.nav.modules[m.id].label}
               </option>
             ))}
           </select>
         </div>
 
         {filteredHistory.length === 0 ? (
-          <p className="text-sm text-[#74777f] py-4">尚無符合條件的訓練紀錄，請選擇上方任一模組開始。</p>
+          <p className="text-sm text-[#74777f] py-4">{t.dashboard.noMatchingHistory}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm border-collapse">
               <thead>
                 <tr className="border-b border-[#c4c6cf]/60 text-[#74777f]">
-                  <th className="py-2.5 pr-3 font-semibold">日期時間</th>
-                  <th className="py-2.5 pr-4 font-semibold">模組 / 變體</th>
-                  <th className="py-2.5 pr-4 font-semibold">主指標</th>
-                  <th className="py-2.5 pr-4 font-semibold">正確率</th>
-                  <th className="py-2.5 pr-4 font-semibold">輸入裝置</th>
-                  <th className="py-2.5 pr-3 font-semibold">品質旗標</th>
-                  <th className="py-2.5 text-right font-semibold">操作</th>
+                  <th className="py-2.5 pr-3 font-semibold">{t.dashboard.table.dateTime}</th>
+                  <th className="py-2.5 pr-4 font-semibold">{t.dashboard.table.moduleVariant}</th>
+                  <th className="py-2.5 pr-4 font-semibold">{t.dashboard.table.primaryMetric}</th>
+                  <th className="py-2.5 pr-4 font-semibold">{t.dashboard.table.accuracy}</th>
+                  <th className="py-2.5 pr-4 font-semibold">{t.dashboard.table.inputDevice}</th>
+                  <th className="py-2.5 pr-3 font-semibold">{t.dashboard.table.qualityFlags}</th>
+                  <th className="py-2.5 text-right font-semibold">{t.dashboard.table.action}</th>
                 </tr>
               </thead>
               <tbody>
@@ -526,11 +527,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
                       {s.moduleId} <span className="text-[#74777f] font-normal">({s.variant})</span>
                     </td>
                     <td className="py-3 pr-4 font-bold text-brand-primary tabular-nums">
-                      {formatSessionMetric(s)}
+                      {formatSessionMetric(s, locale)}
                     </td>
                     <td className="py-3 pr-4 text-[#43474e] tabular-nums">
                       {s.accuracy === null
-                        ? 'N/A — 無測驗題'
+                        ? t.common.naNoQuiz
                         : `${(s.accuracy * 100).toFixed(1)}%`}
                     </td>
                     <td className="py-3 pr-4">
@@ -542,24 +543,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
                       <div className="flex flex-wrap gap-1">
                         {s.qualityFlags.hadFrameDrop && (
                           <span className="px-2 py-0.5 rounded-full bg-[#ffdcbd] text-[#2c1600] text-xs font-medium">
-                            掉幀
+                            {t.dashboard.flags.frameDrop}
                           </span>
                         )}
                         {s.qualityFlags.hadVisibilityHidden && (
                           <span className="px-2 py-0.5 rounded-full bg-[#ffdcbd] text-[#2c1600] text-xs font-medium">
-                            切出背景
+                            {t.dashboard.flags.visibilityHidden}
                           </span>
                         )}
                         {s.qualityFlags.hadAudioFallback && (
                           <span className="px-2 py-0.5 rounded-full bg-[#ffdcbd] text-[#2c1600] text-xs font-medium">
-                            音訊降級
+                            {t.dashboard.flags.audioFallback}
                           </span>
                         )}
                         {!s.qualityFlags.hadFrameDrop &&
                           !s.qualityFlags.hadVisibilityHidden &&
                           !s.qualityFlags.hadAudioFallback && (
                             <span className="px-2.5 py-0.5 rounded-full bg-[#c5ebdd] text-[#002019] text-xs font-semibold">
-                              有效基準
+                              {t.dashboard.flags.valid}
                             </span>
                           )}
                       </div>
@@ -572,7 +573,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ refreshSignal, onLaunchMod
                         }}
                         className="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#ba1a1a] hover:bg-[#ffdad6]/50"
                       >
-                        刪除
+                        {t.common.delete}
                       </button>
                     </td>
                   </tr>

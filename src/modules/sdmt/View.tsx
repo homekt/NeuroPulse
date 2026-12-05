@@ -11,6 +11,7 @@ import { DemoScheduler } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { InputDevice, SessionPhase, SessionRecord, TrialRecord } from '../../core/types';
+import { useI18n } from '../../i18n/context';
 import { db } from '../../storage/db';
 import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
@@ -87,6 +88,8 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
   onSessionSaved,
   onReturnHome,
 }) => {
+  const { t } = useI18n();
+  const ms = t.modules.sdmt;
   const [phase, setPhase] = useState<SessionPhase>('IDLE');
   const [keyPairs, setKeyPairs] = useState<SdmtKeyPair[]>(() => generateSdmtKey());
   const [isPractice, setIsPractice] = useState(true);
@@ -268,7 +271,7 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
     setDemoHighlightKeyDigit(null);
     setDemoPressedDigit(null);
     setDemoStepLabel(`1 / ${samplePairs.length}`);
-    setDemoCaption('規則：觀察中央出現的符號，從上方符號金鑰找出對應數字並按下按鈕！');
+    setDemoCaption(ms.demoRule);
 
     const stepMs = 1550;
     samplePairs.forEach((pair, idx) => {
@@ -278,17 +281,17 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
         setDemoHighlightKeyDigit(null);
         setDemoPressedDigit(null);
         setDemoStepLabel(`${idx + 1} / ${samplePairs.length}`);
-        setDemoCaption(`第 ${idx + 1} 題：觀察中央顯示的符號，準備在上方金鑰對照`);
+        setDemoCaption(ms.demoObserve(idx + 1));
       });
 
       scheduler.schedule(token, base + 450, () => {
         setDemoHighlightKeyDigit(pair.digit);
-        setDemoCaption(`在上方金鑰找到此符號，對應數字為「${pair.digit}」`);
+        setDemoCaption(ms.demoLookup(pair.digit));
       });
 
       scheduler.schedule(token, base + 950, () => {
         setDemoPressedDigit(pair.digit);
-        setDemoCaption(`按下數字鍵「${pair.digit}」完成配對！`);
+        setDemoCaption(ms.demoPress(pair.digit));
       });
     });
 
@@ -296,9 +299,9 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
       setDemoPressedDigit(null);
       setDemoHighlightKeyDigit(null);
       setDemoState('done');
-      setDemoCaption('示範完成！正式測驗含 6 題練習與 90 秒極速挑戰（支援鍵盤 1~9）。');
+      setDemoCaption(ms.demoDone);
     });
-  }, []);
+  }, [ms]);
 
   const submitDigit = useCallback((digit: number, device: InputDevice) => {
     const sm = smRef.current;
@@ -400,10 +403,10 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
   };
 
   return (
-    <section aria-label="符號數字模態測驗" className="max-w-5xl mx-auto space-y-5">
+    <section aria-label={ms.sectionAria} className="max-w-5xl mx-auto space-y-5">
       <SessionControlBar
-        moduleTitle="6. 符號數字模態（SDMT）"
-        variantBadge="6 練習 + 90 秒挑戰"
+        moduleTitle={ms.controlTitle}
+        variantBadge={ms.badge}
         phase={phase}
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
@@ -415,14 +418,14 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
           isPractice
             ? [
                 {
-                  label: '練習題',
+                  label: ms.statusPractice,
                   value: `${practiceDone + 1} / ${SDMT_PRACTICE_COUNT}`,
                   tone: 'accent',
                 },
               ]
             : [
                 {
-                  label: '剩餘時間',
+                  label: ms.statusRemaining,
                   value: `${(remainingMs / 1000).toFixed(1)}s`,
                   tone: 'primary',
                 },
@@ -434,7 +437,7 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
             onPointerDown={handleStart}
             className="btn-tactile min-h-12 px-5 rounded-xl bg-brand-primary text-white font-semibold text-sm hover:opacity-95"
           >
-            開始測驗
+            {t.common.startTest}
           </button>
         }
       />
@@ -451,7 +454,7 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-5">
         <PauseOverlay
           visible={phase === 'PAUSED'}
-          moduleTitle="6. 符號數字模態（SDMT）"
+          moduleTitle={ms.controlTitle}
           onResume={handlePauseToggle}
           onAbandon={handleAbandon}
           onReturnHome={handleReturnHomeSafe}
@@ -485,18 +488,18 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
               {phase === 'RUNNING' ? (
                 <>
                   <SdmtSymbolSvg id={currentItem.symbolId} sizeClass="w-16 h-16" />
-                  <span className="text-xs text-[#74777f]">請依上方金鑰輸入對應數字（1~9）</span>
+                  <span className="text-xs text-[#74777f]">{ms.runningPrompt}</span>
                 </>
               ) : demoState !== 'idle' && demoItem ? (
                 <>
                   <SdmtSymbolSvg id={demoItem.symbolId} sizeClass="w-16 h-16" />
                   <span className="text-xs font-semibold text-[#43655a]">
-                    示範目標符號 · 請對照上方金鑰
+                    {ms.demoPrompt}
                   </span>
                 </>
               ) : (
                 <span className="text-sm text-[#43474e] px-4 text-center">
-                  點擊「開始測驗」後完成 6 題不計時練習，隨後進入 90 秒挑戰（答錯不倒扣）
+                  {ms.idleHint}
                 </span>
               )}
             </div>
@@ -534,12 +537,12 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
             onReturnHome={handleReturnHomeSafe}
             metrics={[
               {
-                label: '90 秒正確題數',
-                value: `${lastSummary.primaryMetricValue} 題`,
+                label: ms.summaryCorrectTitle,
+                value: ms.summaryCorrect(lastSummary.primaryMetricValue),
                 accent: 'primary',
               },
               {
-                label: '正確率',
+                label: ms.summaryAccuracy,
                 value:
                   lastSummary.accuracy !== null
                     ? `${(lastSummary.accuracy * 100).toFixed(1)}%`
@@ -547,12 +550,12 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
                 accent: 'success',
               },
               {
-                label: '錯誤題數',
-                value: `${String(lastSummary.metadata.errorCount ?? 0)} 題`,
+                label: ms.summaryErrors,
+                value: ms.summaryErrorUnit(Number(lastSummary.metadata.errorCount ?? 0)),
                 accent: Number(lastSummary.metadata.errorCount ?? 0) > 0 ? 'danger' : 'neutral',
               },
               {
-                label: '輸入歸類',
+                label: ms.summaryInput,
                 value: lastSummary.inputProfile,
               },
             ]}

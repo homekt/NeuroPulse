@@ -11,6 +11,7 @@ import { DemoScheduler } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { SessionPhase, SessionRecord } from '../../core/types';
+import { useI18n } from '../../i18n/context';
 import { db } from '../../storage/db';
 import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
@@ -45,12 +46,12 @@ const GRID_COLS_CLASS: Record<number, string> = {
   9: 'grid-cols-9',
 };
 
-const VORONOI_SHAPES: readonly { id: VoronoiShape; label: string }[] = [
-  { id: 'circle', label: '圓形' },
-  { id: 'hexagon', label: '正六邊形' },
-  { id: 'octagon', label: '正八邊形' },
-  { id: 'diamond', label: '菱形' },
-  { id: 'square_voronoi', label: '方形有機' },
+const VORONOI_SHAPE_IDS: readonly VoronoiShape[] = [
+  'circle',
+  'hexagon',
+  'octagon',
+  'diamond',
+  'square_voronoi',
 ];
 
 const VORONOI_COUNTS: readonly VoronoiCount[] = [16, 25, 36, 49];
@@ -68,16 +69,6 @@ function parseVariant(variant: SchulteVariant): ParsedVariant {
   const shape = variant.slice(0, lastUnderscore) as VoronoiShape;
   const count = Number(variant.slice(lastUnderscore + 1)) as VoronoiCount;
   return { mode: 'voronoi', shape, count };
-}
-
-function formatVariantLabel(variant: SchulteVariant): string {
-  const parsed = parseVariant(variant);
-  if (parsed.mode === 'grid') {
-    return `標準 ${parsed.size}×${parsed.size}`;
-  }
-  const shapeLabel =
-    VORONOI_SHAPES.find((s) => s.id === parsed.shape)?.label ?? parsed.shape;
-  return `${shapeLabel} Voronoi (${parsed.count})`;
 }
 
 const ShapeMiniIcon: React.FC<{ readonly shape: VoronoiShape }> = ({ shape }) => (
@@ -117,6 +108,8 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
   onSessionSaved,
   onReturnHome,
 }) => {
+  const { t } = useI18n();
+  const ms = t.modules.schulte;
   const [variant, setVariant] = useState<SchulteVariant>('grid_5x5');
   const [phase, setPhase] = useState<SessionPhase>('IDLE');
   const [gridNumbers, setGridNumbers] = useState<number[]>(() => generateGridBoard(5));
@@ -261,28 +254,24 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
     setDemoCompletedUpTo(0);
     setDemoTargetNum(1);
     setDemoStepLabel(`1 / ${steps}`);
-    setDemoCaption(
-      `視線注視盤面中央，用餘光依序尋找並點擊數字 1 至 ${steps}（示範共 ${steps} 步）`,
-    );
+    setDemoCaption(ms.demoIntro(steps));
 
     for (let num = 1; num <= steps; num++) {
       scheduler.schedule(token, (num - 1) * 550 + 250, () => {
         setDemoTargetNum(num);
         setDemoStepLabel(`${num} / ${steps}`);
-        setDemoCaption(`依序尋找並點擊數字 ${num}（目前進度 ${num}/${steps}）`);
+        setDemoCaption(ms.demoStep(num, steps));
       });
       scheduler.schedule(token, num * 550, () => {
         setDemoCompletedUpTo(num);
         if (num === steps) {
           setDemoTargetNum(null);
           setDemoState('done');
-          setDemoCaption(
-            `示範完成！正式測驗需維持中央餘光搜尋，依序點擊數字 1 至 ${totalCount}。`,
-          );
+          setDemoCaption(ms.demoDone(totalCount));
         }
       });
     }
-  }, [totalCount]);
+  }, [ms, totalCount]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -416,13 +405,18 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
     [voronoiBoard.boundary],
   );
 
+  const variantLabel =
+    parsed.mode === 'grid'
+      ? ms.gridBadge(parsed.size)
+      : ms.voronoiBadge(ms.shapes[parsed.shape], parsed.count);
+
   return (
-    <section aria-label="舒爾特方格訓練" className="max-w-5xl mx-auto space-y-5">
-      <OrientationGuard moduleLabel="舒爾特方格" />
+    <section aria-label={ms.sectionAria} className="max-w-5xl mx-auto space-y-5">
+      <OrientationGuard moduleLabel={ms.orientationLabel} />
 
       <SessionControlBar
-        moduleTitle="1. 舒爾特方格"
-        variantBadge={formatVariantLabel(variant)}
+        moduleTitle={ms.controlTitle}
+        variantBadge={variantLabel}
         phase={phase}
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
@@ -432,39 +426,37 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
         onStopDemo={stopDemo}
         statusItems={[
           {
-            label: '目標',
+            label: ms.statusTarget,
             value: `${Math.min(nextExpected, totalCount)} / ${totalCount}`,
             tone: 'primary',
           },
-          { label: '用時', value: `${(elapsedMs / 1000).toFixed(1)}s`, tone: 'neutral' },
-          { label: '失誤', value: String(errorCount), tone: errorCount > 0 ? 'danger' : 'neutral' },
+          { label: ms.statusTime, value: `${(elapsedMs / 1000).toFixed(1)}s`, tone: 'neutral' },
+          { label: ms.statusErrors, value: String(errorCount), tone: errorCount > 0 ? 'danger' : 'neutral' },
         ]}
         rightSlot={
           <div className="flex flex-wrap items-center gap-2">
             <select
               id="schulte-variant"
-              aria-label="盤面規格"
+              aria-label={ms.variantAria}
               data-testid="schulte-variant"
               value={variant}
               onChange={(e) => selectVariant(e.target.value as SchulteVariant)}
               className="min-h-12 px-3 rounded-xl border border-[#c4c6cf] bg-[#f7f9fc] text-sm font-semibold text-[#191c1e]"
             >
-              <optgroup label="標準方格 (NxN)">
-                <option value="grid_3x3">標準 3×3 (9)</option>
-                <option value="grid_4x4">標準 4×4 (16)</option>
-                <option value="grid_5x5">標準 5×5 (25)</option>
-                <option value="grid_6x6">標準 6×6 (36)</option>
-                <option value="grid_7x7">標準 7×7 (49)</option>
-                <option value="grid_8x8">標準 8×8 (64)</option>
-                <option value="grid_9x9">標準 9×9 (81)</option>
+              <optgroup label={ms.gridGroupLabel}>
+                {[3, 4, 5, 6, 7, 8, 9].map((n) => (
+                  <option key={n} value={`grid_${n}x${n}`}>
+                    {ms.gridOptionLabel(n, n * n)}
+                  </option>
+                ))}
               </optgroup>
-              <optgroup label="Voronoi 變體圖型">
-                {VORONOI_SHAPES.flatMap((s) =>
+              <optgroup label={ms.voronoiGroupLabel}>
+                {VORONOI_SHAPE_IDS.flatMap((shapeId) =>
                   VORONOI_COUNTS.map((cnt) => {
-                    const val = `${s.id}_${cnt}` as SchulteVariant;
+                    const val = `${shapeId}_${cnt}` as SchulteVariant;
                     return (
                       <option key={val} value={val}>
-                        {s.label} Voronoi ({cnt})
+                        {ms.voronoiOptionLabel(ms.shapes[shapeId], cnt)}
                       </option>
                     );
                   }),
@@ -477,7 +469,7 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
               onPointerDown={startSession}
               className="btn-tactile min-h-12 px-5 rounded-xl bg-brand-primary text-white font-semibold text-sm hover:opacity-95"
             >
-              開始訓練
+              {t.common.startTraining}
             </button>
           </div>
         }
@@ -496,7 +488,7 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-5">
         <PauseOverlay
           visible={phase === 'PAUSED'}
-          moduleTitle="1. 舒爾特方格"
+          moduleTitle={ms.controlTitle}
           onResume={handlePauseToggle}
           onAbandon={handleAbandon}
           onReturnHome={handleReturnHomeSafe}
@@ -519,7 +511,7 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
                       : 'bg-white border border-[#c4c6cf] text-[#43474e]'
                   }`}
                 >
-                  標準方格 (N×N)
+                  {ms.modeGridBtn}
                 </button>
                 <button
                   type="button"
@@ -533,39 +525,39 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
                       : 'bg-white border border-[#c4c6cf] text-[#43474e]'
                   }`}
                 >
-                  Voronoi 變體圖型
+                  {ms.modeVoronoiBtn}
                 </button>
               </div>
               <span className="text-xs text-[#74777f]">
-                Voronoi 模式消除行列對齊線索，強化周邊視野搜尋
+                {ms.modeHint}
               </span>
             </div>
 
             {parsed.mode === 'voronoi' && (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Voronoi 外框圖型">
-                  {VORONOI_SHAPES.map((s) => {
-                    const active = parsed.shape === s.id;
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={ms.voronoiShapesAria}>
+                  {VORONOI_SHAPE_IDS.map((shapeId) => {
+                    const active = parsed.shape === shapeId;
                     return (
                       <button
-                        key={s.id}
+                        key={shapeId}
                         type="button"
-                        data-testid={`voronoi-shape-${s.id}`}
-                        onClick={() => selectVariant(`${s.id}_${parsed.count}` as SchulteVariant)}
+                        data-testid={`voronoi-shape-${shapeId}`}
+                        onClick={() => selectVariant(`${shapeId}_${parsed.count}` as SchulteVariant)}
                         className={`btn-tactile min-h-12 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border ${
                           active
                             ? 'bg-brand-primary text-white border-brand-primary'
                             : 'bg-white hover:bg-[#eceef1] text-[#191c1e] border-[#c4c6cf]/80'
                         }`}
                       >
-                        <ShapeMiniIcon shape={s.id} />
-                        <span>{s.label}</span>
+                        <ShapeMiniIcon shape={shapeId} />
+                        <span>{ms.shapes[shapeId]}</span>
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Voronoi 格數">
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={ms.voronoiCountsAria}>
                   {VORONOI_COUNTS.map((cnt) => {
                     const active = parsed.count === cnt;
                     return (
@@ -580,7 +572,7 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
                             : 'bg-white hover:bg-[#eceef1] text-[#191c1e] border-[#c4c6cf]/80'
                         }`}
                       >
-                        {cnt} 格
+                        {ms.countUnit(cnt)}
                       </button>
                     );
                   })}
@@ -634,8 +626,8 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
             </div>
             <p className="text-center text-xs text-[#74777f]">
               {phase === 'IDLE'
-                ? `點擊上方「開始訓練」，維持中央視野依序點擊 1 至 ${totalCount}。`
-                : `依序點擊數字 1 至 ${totalCount} · 按 Esc 暫停測驗`}
+                ? ms.idleGridHint(totalCount)
+                : ms.runningHint(totalCount)}
             </p>
           </div>
         )}
@@ -646,7 +638,7 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
               viewBox="-262 -262 524 524"
               className="w-full h-auto block"
               role="img"
-              aria-label={`${formatVariantLabel(variant)} 盤面`}
+              aria-label={ms.boardAria(variantLabel)}
             >
               <polygon
                 points={boundaryPointsAttr}
@@ -729,8 +721,8 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
             </svg>
             <p className="text-center text-xs text-[#74777f]">
               {phase === 'IDLE'
-                ? `${formatVariantLabel(variant)} 預覽：數字 1 固定於中央橙色錨點，按下「開始訓練」後重新洗牌並開始計時。`
-                : `依序點擊數字 1 至 ${totalCount} · 按 Esc 暫停測驗`}
+                ? ms.idleVoronoiHint(variantLabel)
+                : ms.runningHint(totalCount)}
             </p>
           </div>
         )}
@@ -743,21 +735,21 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
             onReturnHome={handleReturnHomeSafe}
             metrics={[
               {
-                label: '完成時間',
+                label: ms.summaryTime,
                 value: `${Math.round(lastSummary.primaryMetricValue)} ms`,
                 accent: 'primary',
               },
               {
-                label: '錯誤點擊',
-                value: `${String(lastSummary.metadata.errorCount ?? 0)} 次`,
+                label: ms.summaryErrors,
+                value: ms.summaryErrorUnit(Number(lastSummary.metadata.errorCount ?? 0)),
                 accent: Number(lastSummary.metadata.errorCount ?? 0) > 0 ? 'danger' : 'success',
               },
               {
-                label: '輸入歸類',
+                label: ms.summaryInput,
                 value: lastSummary.inputProfile,
               },
               {
-                label: '平均單格反應',
+                label: ms.summaryMeanRt,
                 value:
                   lastSummary.meanReactionTimeMs !== null
                     ? `${Math.round(lastSummary.meanReactionTimeMs)} ms`

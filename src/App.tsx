@@ -7,6 +7,7 @@
 
 import React, { Suspense, lazy, useCallback, useState } from 'react';
 import type { SessionPhase } from './core/types';
+import { I18nProvider, useI18n } from './i18n/context';
 import { Dashboard } from './ui/Dashboard';
 import { Layout, type ActiveRoute } from './ui/Layout';
 
@@ -38,7 +39,8 @@ const RsvpView = lazy(() =>
   import('./modules/rsvp/View').then((m) => ({ default: m.RsvpView })),
 );
 
-export const App: React.FC = () => {
+const AppShell: React.FC = () => {
+  const { t } = useI18n();
   const [route, setRoute] = useState<ActiveRoute>('dashboard');
   const [sessionPhase, setSessionPhase] = useState<SessionPhase>('IDLE');
   const [refreshSignal, setRefreshSignal] = useState(0);
@@ -61,7 +63,7 @@ export const App: React.FC = () => {
     <Layout activeRoute={route} onSelectRoute={handleSelectRoute} sessionPhase={sessionPhase}>
       <Suspense
         fallback={
-          <div className="p-10 text-center text-sm text-[#74777f]">載入訓練模組中...</div>
+          <div className="p-10 text-center text-sm text-[#74777f]">{t.common.loadingModule}</div>
         }
       >
         {route === 'dashboard' && (
@@ -134,3 +136,9 @@ export const App: React.FC = () => {
     </Layout>
   );
 };
+
+export const App: React.FC = () => (
+  <I18nProvider>
+    <AppShell />
+  </I18nProvider>
+);

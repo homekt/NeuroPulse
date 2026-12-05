@@ -23,7 +23,7 @@ export interface RsvpQuestion {
 export interface RsvpPassage {
   id: string;
   title: string;
-  language: 'zh-TW' | 'en';
+  language: 'zh-TW' | 'en' | 'ja';
   text: string;
   questions: [RsvpQuestion, RsvpQuestion, RsvpQuestion];
 }
@@ -171,6 +171,70 @@ export const BUILTIN_PASSAGES: readonly RsvpPassage[] = [
   },
 ];
 
+export const JAPANESE_BUILTIN_PASSAGES: readonly RsvpPassage[] = [
+  {
+    id: 'ja-working-memory',
+    title: '注意力とワーキングメモリの日常訓練',
+    language: 'ja',
+    text: '人間の脳は毎日膨大な情報を処理していますが、ワーキングメモリの容量には限りがあります。体系的な視覚探索や抑制制御のトレーニングを行うことで、前頭葉が不要な妨害刺激を遮断し、長時間の読書でも安定した集中リズムを保てるようになります。',
+    questions: [
+      {
+        prompt: '本文で容量に限りがあると述べられている認知資源は何ですか？',
+        options: ['長期運動記憶', 'ワーキングメモリ', '聴覚反射速度', '睡眠周期'],
+        correctIndex: 1,
+      },
+      {
+        prompt: '視覚探索や抑制制御の訓練はどの脳領域による妨害刺激の遮断を助けますか？',
+        options: ['小脳', '前頭葉', '脳幹', '扁桃体'],
+        correctIndex: 1,
+      },
+      {
+        prompt: 'これらのトレーニングは長時間の読書にどのような効果がありますか？',
+        options: [
+          'まばたきの回数を増やす',
+          '文字サイズを拡大する',
+          '安定した集中リズムを保つ',
+          '睡眠を完全に不要にする',
+        ],
+        correctIndex: 2,
+      },
+    ],
+  },
+  {
+    id: 'ja-rsvp-orp',
+    title: '最適認識点と高速逐次視覚提示',
+    language: 'ja',
+    text: '従来の読書では眼球が絶えず跳躍と逆行を繰り返し、余分な時間を消費します。高速逐次視覚提示では単語を画面中央に固定し、赤色で最適認識点を示すことで眼球移動のコストを大幅に減らし、滑らかな読解を支援します。',
+    questions: [
+      {
+        prompt: '従来の読書で余分な時間を消費する主な眼球の動きは何ですか？',
+        options: ['跳躍と逆行', '閉眼休息', '瞳孔拡大', '斜視'],
+        correctIndex: 0,
+      },
+      {
+        prompt: '高速逐次視覚提示では最適認識点を何色で示しますか？',
+        options: ['青色', '緑色', '赤色', '灰色'],
+        correctIndex: 2,
+      },
+      {
+        prompt: '単語を画面中央に固定する主な利点は何ですか？',
+        options: [
+          '眼球移動のコストを大幅に減らす',
+          '印刷ページ数を増やす',
+          '句読点をすべて削除する',
+          '文章の意味を変える',
+        ],
+        correctIndex: 0,
+      },
+    ],
+  },
+];
+
+export const ALL_BUILTIN_PASSAGES: readonly RsvpPassage[] = [
+  ...BUILTIN_PASSAGES,
+  ...JAPANESE_BUILTIN_PASSAGES,
+];
+
 export function computeDurationMultiplier(tokenText: string): number {
   const trimmed = tokenText.trim();
   if (/[.!?。！？]$/.test(trimmed)) return 2.0;
@@ -207,9 +271,11 @@ export function tokenizeRsvpText(text: string): RsvpToken[] {
   const trimmed = text.trim();
   if (!trimmed) return [];
 
+  const hasJaKana = /[\u3040-\u30ff]/.test(trimmed);
   const hasCjk = /[\u4e00-\u9fff]/.test(trimmed);
-  if (hasCjk && typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
-    const segmenter = new Intl.Segmenter('zh-TW', { granularity: 'word' });
+  if ((hasJaKana || hasCjk) && typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    const segLocale = hasJaKana ? 'ja' : 'zh-TW';
+    const segmenter = new Intl.Segmenter(segLocale, { granularity: 'word' });
     const rawTokens: string[] = [];
     for (const seg of segmenter.segment(trimmed)) {
       const s = seg.segment.trim();
@@ -226,7 +292,7 @@ export function tokenizeRsvpText(text: string): RsvpToken[] {
   return trimmed
     .split(/\s+/)
     .filter((w) => w.length > 0)
-    .map((tok) => buildRsvpToken(tok, /[\u4e00-\u9fff]/.test(tok)));
+    .map((tok) => buildRsvpToken(tok, /[\u3040-\u30ff\u4e00-\u9fff]/.test(tok)));
 }
 
 export interface RsvpSummaryInput {

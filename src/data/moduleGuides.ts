@@ -6,6 +6,8 @@
  */
 
 import type { ModuleId, SessionRecord } from '../core/types';
+import type { Locale } from '../core/preferences';
+import { MODULE_GUIDES_EN, MODULE_GUIDES_JA } from '../i18n/guides';
 
 export interface ModuleGuide {
   readonly id: ModuleId;
@@ -155,10 +157,23 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
   },
 };
 
+export function getModuleGuide(moduleId: ModuleId, locale: Locale = 'zh-TW'): ModuleGuide {
+  if (locale === 'en') return MODULE_GUIDES_EN[moduleId];
+  if (locale === 'ja') return MODULE_GUIDES_JA[moduleId];
+  return MODULE_GUIDES[moduleId];
+}
+
 export function formatSessionMetric(
   s: Pick<SessionRecord, 'moduleId' | 'primaryMetricValue'>,
+  locale: Locale = 'zh-TW',
 ): string {
-  if (Number.isNaN(s.primaryMetricValue)) return '有效試次不足';
+  if (Number.isNaN(s.primaryMetricValue)) {
+    return locale === 'en'
+      ? 'Insufficient valid trials'
+      : locale === 'ja'
+        ? '有効試行不足'
+        : '有效試次不足';
+  }
   if (s.moduleId === 'dual-n-back') return `${(s.primaryMetricValue * 100).toFixed(1)}%`;
   if (
     s.moduleId === 'schulte' ||
@@ -169,9 +184,21 @@ export function formatSessionMetric(
     return `${s.primaryMetricValue.toFixed(1)} ms`;
   }
   if (s.moduleId === 'mot') return `${s.primaryMetricValue.toFixed(1)} px/s`;
-  if (s.moduleId === 'corsi') return `${s.primaryMetricValue} 塊`;
+  if (s.moduleId === 'corsi') {
+    return locale === 'en'
+      ? `${s.primaryMetricValue} blocks`
+      : locale === 'ja'
+        ? `${s.primaryMetricValue} 個`
+        : `${s.primaryMetricValue} 塊`;
+  }
   if (s.moduleId === 'rsvp') return `${s.primaryMetricValue} WPM`;
-  if (s.moduleId === 'sdmt') return `${s.primaryMetricValue} 題`;
+  if (s.moduleId === 'sdmt') {
+    return locale === 'en'
+      ? `${s.primaryMetricValue} pts`
+      : locale === 'ja'
+        ? `${s.primaryMetricValue} 問`
+        : `${s.primaryMetricValue} 題`;
+  }
   return String(s.primaryMetricValue);
 }
 

@@ -1,0 +1,90 @@
+/**
+ * 程式名稱：i18n.test.ts
+ * 生成日期：2026-12-05
+ * 生成時間：21:55
+ * 程式用途：驗證繁中、英語與日語字典覆蓋、模組科學說明、度量格式化、Stroop 詞彙及 RSVP 日語斷詞
+ */
+
+import { describe, expect, it } from 'vitest';
+import type { Locale } from '../core/preferences';
+import type { ModuleId } from '../core/types';
+import { formatSessionMetric, getModuleGuide } from '../data/moduleGuides';
+import {
+  ALL_BUILTIN_PASSAGES,
+  JAPANESE_BUILTIN_PASSAGES,
+  tokenizeRsvpText,
+} from '../modules/rsvp/engine';
+import { generateStroopTrials } from '../modules/stroop/engine';
+import { MESSAGES_BY_LOCALE } from './context';
+
+const LOCALES: readonly Locale[] = ['zh-TW', 'en', 'ja'];
+const ALL_MODULES: readonly ModuleId[] = [
+  'schulte',
+  'mot',
+  'tmt',
+  'stroop',
+  'flanker',
+  'sdmt',
+  'dual-n-back',
+  'corsi',
+  'rsvp',
+];
+
+describe('multilingual i18n & localized engines', () => {
+  it('provides complete UI dictionaries and guides for zh-TW, en, and ja across all 9 modules', () => {
+    for (const locale of LOCALES) {
+      const msg = MESSAGES_BY_LOCALE[locale];
+      expect(msg.common.autoDemo.length).toBeGreaterThan(0);
+      expect(msg.dashboard.title.length).toBeGreaterThan(0);
+
+      for (const moduleId of ALL_MODULES) {
+        expect(msg.nav.modules[moduleId].label.length).toBeGreaterThan(0);
+        const guide = getModuleGuide(moduleId, locale);
+        expect(guide.id).toBe(moduleId);
+        expect(guide.principle.length).toBeGreaterThan(20);
+        expect(guide.methods.length).toBeGreaterThanOrEqual(3);
+        expect(guide.metricExplanation.length).toBeGreaterThan(15);
+      }
+    }
+  });
+
+  it('formats metrics cleanly per locale', () => {
+    expect(formatSessionMetric({ moduleId: 'corsi', primaryMetricValue: 5 }, 'zh-TW')).toBe('5 塊');
+    expect(formatSessionMetric({ moduleId: 'corsi', primaryMetricValue: 5 }, 'en')).toBe('5 blocks');
+    expect(formatSessionMetric({ moduleId: 'corsi', primaryMetricValue: 5 }, 'ja')).toBe('5 個');
+
+    expect(formatSessionMetric({ moduleId: 'sdmt', primaryMetricValue: 42 }, 'zh-TW')).toBe('42 題');
+    expect(formatSessionMetric({ moduleId: 'sdmt', primaryMetricValue: 42 }, 'en')).toBe('42 pts');
+    expect(formatSessionMetric({ moduleId: 'sdmt', primaryMetricValue: 42 }, 'ja')).toBe('42 問');
+
+    expect(formatSessionMetric({ moduleId: 'stroop', primaryMetricValue: Number.NaN }, 'en')).toBe(
+      'Insufficient valid trials',
+    );
+    expect(formatSessionMetric({ moduleId: 'stroop', primaryMetricValue: Number.NaN }, 'ja')).toBe(
+      '有効試行不足',
+    );
+  });
+
+  it('generates localized Stroop word stimuli for en and ja', () => {
+    const enWords = new Set(generateStroopTrials(Math.random, 'en').map((t) => t.wordText));
+    expect(enWords).toEqual(new Set(['RED', 'GREEN', 'BLUE', 'YELLOW', 'XXXX']));
+
+    const jaWords = new Set(generateStroopTrials(Math.random, 'ja').map((t) => t.wordText));
+    expect(jaWords).toEqual(new Set(['赤', '緑', '青', '黄', 'XXXX']));
+  });
+
+  it('includes Japanese built-in RSVP passages and tokenizes Japanese text', () => {
+    expect(JAPANESE_BUILTIN_PASSAGES).toHaveLength(2);
+    expect(ALL_BUILTIN_PASSAGES).toHaveLength(7);
+    for (const p of JAPANESE_BUILTIN_PASSAGES) {
+      expect(p.language).toBe('ja');
+      expect(p.questions).toHaveLength(3);
+      for (const q of p.questions) {
+        expect(q.options).toHaveLength(4);
+      }
+    }
+
+    const jaTokens = tokenizeRsvpText('人間の脳は毎日膨大な情報を処理しています。');
+    expect(jaTokens.length).toBeGreaterThan(3);
+  });
+});

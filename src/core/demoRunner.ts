@@ -6,8 +6,9 @@
  */
 
 import { LETTER_SET, type LetterStimulus } from './audio';
+import type { Locale } from './preferences';
 import type { FlankerStimulus } from '../modules/flanker/engine';
-import type { StroopStimulus } from '../modules/stroop/engine';
+import { getStroopColorLabel, type StroopStimulus } from '../modules/stroop/engine';
 
 export class DemoScheduler {
   private runId = 0;
@@ -66,6 +67,16 @@ export const STROOP_DEMO_TRIALS: readonly StroopStimulus[] = [
   { condition: 'neutral', wordText: 'XXXX', inkColor: 'yellow' },
   { condition: 'congruent', wordText: '紅', inkColor: 'red' },
 ];
+
+export function getStroopDemoTrials(locale: Locale = 'zh-TW'): StroopStimulus[] {
+  return [
+    { condition: 'incongruent', wordText: getStroopColorLabel('red', locale), inkColor: 'blue' },
+    { condition: 'incongruent', wordText: getStroopColorLabel('blue', locale), inkColor: 'green' },
+    { condition: 'incongruent', wordText: getStroopColorLabel('green', locale), inkColor: 'red' },
+    { condition: 'neutral', wordText: 'XXXX', inkColor: 'yellow' },
+    { condition: 'congruent', wordText: getStroopColorLabel('red', locale), inkColor: 'red' },
+  ];
+}
 
 export const FLANKER_DEMO_TRIALS: readonly FlankerStimulus[] = [
   { condition: 'congruent', stimulus: '>>>>>', expectedDirection: 'right' },

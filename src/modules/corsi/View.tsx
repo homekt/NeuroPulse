@@ -11,6 +11,7 @@ import { DemoScheduler } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { InputDevice, SessionPhase, SessionRecord } from '../../core/types';
+import { useI18n } from '../../i18n/context';
 import { db } from '../../storage/db';
 import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
@@ -39,6 +40,8 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
   onSessionSaved,
   onReturnHome,
 }) => {
+  const { t } = useI18n();
+  const mc = t.modules.corsi;
   const [direction, setDirection] = useState<CorsiDirection>('forward');
   const [phase, setPhase] = useState<SessionPhase>('IDLE');
   const [blocks, setBlocks] = useState<CorsiBlockCoord[]>(() => transformCorsiBoard(0, false));
@@ -212,19 +215,15 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
     setDemoState('playing');
     setDemoLitBlockId(null);
     setDemoTaps([]);
-    setDemoStepLabel('觀察 1 / 3');
-    setDemoCaption(
-      `步驟 1（觀察亮燈）：請記住依序亮起的 3 個方塊（目前模式：${
-        direction === 'forward' ? '順向' : '逆向'
-      }）`,
-    );
+    setDemoStepLabel(mc.demoObserveLabel(1, 3));
+    setDemoCaption(mc.demoObserveIntro(direction === 'forward' ? mc.optionForward : mc.optionBackward));
 
     seqIds.forEach((id, idx) => {
       const base = 300 + idx * 900;
       scheduler.schedule(token, base, () => {
         setDemoLitBlockId(id);
-        setDemoStepLabel(`觀察 ${idx + 1} / ${seqIds.length}`);
-        setDemoCaption(`亮燈提示第 ${idx + 1} 個位置...`);
+        setDemoStepLabel(mc.demoObserveLabel(idx + 1, seqIds.length));
+        setDemoCaption(mc.demoFlashStep(idx + 1));
       });
       scheduler.schedule(token, base + 650, () => {
         setDemoLitBlockId(null);
@@ -233,31 +232,27 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
 
     const recallStart = 300 + seqIds.length * 900 + 200;
     scheduler.schedule(token, recallStart, () => {
-      setDemoStepLabel(`作答 0 / ${recallIds.length}`);
+      setDemoStepLabel(mc.demoRecallLabel(0, recallIds.length));
       setDemoCaption(
-        direction === 'forward'
-          ? '步驟 2（順向回憶）：依亮燈相同順序（1 → 2 → 3）依序點擊方塊'
-          : '步驟 2（逆向回憶）：依亮燈相反順序（3 → 2 → 1）倒序點擊方塊',
+        direction === 'forward' ? mc.demoRecallForwardIntro : mc.demoRecallBackwardIntro,
       );
     });
 
     recallIds.forEach((id, idx) => {
       scheduler.schedule(token, recallStart + 450 + idx * 550, () => {
         setDemoTaps((prev) => [...prev, id]);
-        setDemoStepLabel(`作答 ${idx + 1} / ${recallIds.length}`);
+        setDemoStepLabel(mc.demoRecallLabel(idx + 1, recallIds.length));
         setDemoCaption(
-          direction === 'forward'
-            ? `順向點擊第 ${idx + 1} 個方塊`
-            : `逆向倒序點擊第 ${idx + 1} 個方塊`,
+          direction === 'forward' ? mc.demoTapForward(idx + 1) : mc.demoTapBackward(idx + 1),
         );
       });
     });
 
     scheduler.schedule(token, recallStart + 450 + recallIds.length * 550 + 400, () => {
       setDemoState('done');
-      setDemoCaption('示範完成！正式測驗從長度 3 開始，每個長度 2 試次，連錯 2 次即結束計算 Corsi Span。');
+      setDemoCaption(mc.demoDone);
     });
-  }, [blocks, clearTimers, direction]);
+  }, [blocks, clearTimers, direction, mc]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -331,7 +326,7 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
     );
 
     setSubStage('FEEDBACK');
-    setFeedbackText(res.isCorrect ? '序列正確！' : '序列不符');
+    setFeedbackText(res.isCorrect ? mc.feedbackCorrect : mc.feedbackWrong);
 
     if (res.terminated) {
       timerRef.current = window.setTimeout(async () => {
@@ -384,16 +379,16 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
   const sidePx = BOARD_SIZE * CORSI_BLOCK_SIDE_RATIO;
   const stageText =
     subStage === 'SHOWING'
-      ? '觀察亮燈順序...'
+      ? mc.stageShowing
       : subStage === 'INPUT'
-        ? `點擊 (${userTaps.length}/${currentLength})`
+        ? mc.stageInput(userTaps.length, currentLength)
         : feedbackText;
 
   return (
-    <section aria-label="科西積木點擊測驗" className="max-w-5xl mx-auto space-y-5">
+    <section aria-label={mc.sectionAria} className="max-w-5xl mx-auto space-y-5">
       <SessionControlBar
-        moduleTitle="8. 科西積木（Corsi Block）"
-        variantBadge={direction === 'forward' ? '順向記憶' : '逆向記憶'}
+        moduleTitle={mc.controlTitle}
+        variantBadge={direction === 'forward' ? mc.badgeForward : mc.badgeBackward}
         phase={phase}
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
@@ -402,13 +397,13 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
         isDemo={demoState !== 'idle'}
         onStopDemo={stopDemo}
         statusItems={[
-          { label: '長度', value: `L=${currentLength} (${trialInLength}/2)`, tone: 'primary' },
-          { label: '狀態', value: stageText, tone: 'accent' },
+          { label: mc.statusLength, value: `L=${currentLength} (${trialInLength}/2)`, tone: 'primary' },
+          { label: mc.statusState, value: stageText, tone: 'accent' },
         ]}
         rightSlot={
           <div className="flex items-center gap-2">
             <select
-              aria-label="科西方向"
+              aria-label={mc.directionAria}
               value={direction}
               onChange={(e) => {
                 stopDemo();
@@ -416,15 +411,15 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
               }}
               className="min-h-12 px-3 rounded-xl border border-[#c4c6cf] bg-[#f7f9fc] text-sm font-semibold"
             >
-              <option value="forward">順向 (Forward)</option>
-              <option value="backward">逆向 (Backward)</option>
+              <option value="forward">{mc.optionForward}</option>
+              <option value="backward">{mc.optionBackward}</option>
             </select>
             <button
               type="button"
               onPointerDown={handleStart}
               className="btn-tactile min-h-12 px-5 rounded-xl bg-brand-primary text-white font-semibold text-sm hover:opacity-95"
             >
-              開始測驗
+              {t.common.startTest}
             </button>
           </div>
         }
@@ -442,7 +437,7 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-4">
         <PauseOverlay
           visible={phase === 'PAUSED'}
-          moduleTitle="8. 科西積木（Corsi Block）"
+          moduleTitle={mc.controlTitle}
           onResume={handlePauseToggle}
           onAbandon={handleAbandon}
           onReturnHome={handleReturnHomeSafe}
@@ -499,7 +494,7 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
               </svg>
             </div>
             <p className="text-center text-xs text-[#74777f]">
-              記憶亮燈方塊順序並{direction === 'forward' ? '依序（順向）' : '倒序（逆向）'}點擊；每長度 2 試次，連錯 2 次終止。
+              {direction === 'forward' ? mc.hintForward : mc.hintBackward}
             </p>
           </div>
         )}
@@ -511,24 +506,24 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
             onReturnHome={handleReturnHomeSafe}
             metrics={[
               {
-                label: '最大記憶廣度 Corsi Span',
-                value: `${lastSummary.primaryMetricValue} 塊`,
+                label: mc.summarySpan,
+                value: mc.summarySpanValue(lastSummary.primaryMetricValue),
                 accent: 'primary',
               },
               {
-                label: '總分 (Span × 總對數)',
+                label: mc.summaryTotalScore,
                 value: String(lastSummary.metadata.totalScore ?? 0),
                 accent: 'success',
               },
               {
-                label: '試次正確率',
+                label: mc.summaryAccuracy,
                 value:
                   lastSummary.accuracy !== null
                     ? `${Math.round(lastSummary.accuracy * 100)}%`
                     : 'N/A',
               },
               {
-                label: '輸入歸類',
+                label: mc.summaryInput,
                 value: lastSummary.inputProfile,
               },
             ]}

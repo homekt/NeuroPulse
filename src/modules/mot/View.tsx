@@ -11,6 +11,7 @@ import { DemoScheduler } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { InputDevice, SessionPhase, SessionRecord } from '../../core/types';
+import { useI18n } from '../../i18n/context';
 import { db } from '../../storage/db';
 import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
@@ -44,6 +45,8 @@ export const MotView: React.FC<MotViewProps> = ({
   onSessionSaved,
   onReturnHome,
 }) => {
+  const { t } = useI18n();
+  const mm = t.modules.mot;
   const [totalBalls, setTotalBalls] = useState(10);
   const [targetCount, setTargetCount] = useState(4);
   const [phase, setPhase] = useState<SessionPhase>('IDLE');
@@ -372,7 +375,7 @@ export const MotView: React.FC<MotViewProps> = ({
     demoShowTrackingHintRef.current = false;
     setDemoState('playing');
     setDemoStepLabel('1 / 4');
-    setDemoCaption(`步驟 1/4：記住這 ${targetCount} 顆橙色發光目標球的初始位置`);
+    setDemoCaption(mm.demoStep1(targetCount));
 
     const demoBalls = createMotBalls(totalBalls, targetCount, 210);
     ballsRef.current = demoBalls;
@@ -393,9 +396,7 @@ export const MotView: React.FC<MotViewProps> = ({
       setSubPhase('MOVE');
       demoShowTrackingHintRef.current = true;
       setDemoStepLabel('2 / 4');
-      setDemoCaption(
-        '步驟 2/4：所有球變成同色並高速碰撞移動，持續追蹤目標球（虛線圈僅為示範輔助）',
-      );
+      setDemoCaption(mm.demoStep2);
 
       const moveStart = performance.now();
       let lastTs = moveStart;
@@ -417,7 +418,7 @@ export const MotView: React.FC<MotViewProps> = ({
           setDemoStepLabel('3 / 4');
 
           const targets = ballsRef.current.filter((b) => b.isTarget);
-          setDemoCaption(`步驟 3/4：移動停止後，依序點選剛才追蹤的目標球（已選 0/${targets.length}）`);
+          setDemoCaption(mm.demoStep3(0, targets.length));
 
           targets.forEach((target, idx) => {
             scheduler.schedule(token, 550 * (idx + 1), () => {
@@ -425,9 +426,7 @@ export const MotView: React.FC<MotViewProps> = ({
               const nextSel = [...selectedIdsRef.current, target.id];
               selectedIdsRef.current = nextSel;
               setSelectedIds(nextSel);
-              setDemoCaption(
-                `步驟 3/4：移動停止後，依序點選剛才追蹤的目標球（已選 ${idx + 1}/${targets.length}）`,
-              );
+              setDemoCaption(mm.demoStep3(idx + 1, targets.length));
               drawScene();
             });
           });
@@ -436,11 +435,9 @@ export const MotView: React.FC<MotViewProps> = ({
             demoCursorRef.current = null;
             subPhaseRef.current = 'FEEDBACK';
             setSubPhase('FEEDBACK');
-            setLastFeedback('全部命中目標！');
+            setLastFeedback(mm.demoFeedbackHit);
             setDemoStepLabel('4 / 4');
-            setDemoCaption(
-              '步驟 4/4：全部命中！正式測驗共 10 試次，全對將自動加速（×1.15）。示範完成！',
-            );
+            setDemoCaption(mm.demoStep4);
             drawScene();
             setDemoState('done');
           });
@@ -449,7 +446,7 @@ export const MotView: React.FC<MotViewProps> = ({
 
       scheduler.scheduleRaf(token, stepDemoMove);
     });
-  }, [clearScheduledWork, drawScene, targetCount, totalBalls]);
+  }, [clearScheduledWork, drawScene, mm, targetCount, totalBalls]);
 
   const finalizeSession = useCallback(
     async (nextSpeed: number) => {
@@ -740,26 +737,26 @@ export const MotView: React.FC<MotViewProps> = ({
       sm.getDurationMs(),
     );
 
-    setLastFeedback(isCorrect ? '完全命中目標！速度提升' : '部分未命中，速度下調');
+    setLastFeedback(isCorrect ? mm.feedbackHit : mm.feedbackMiss);
     startFeedbackPhase(1500, nextSpeed);
   };
 
   const subPhaseLabel =
     subPhase === 'CUE'
-      ? '記住橙色目標球'
+      ? mm.subCue
       : subPhase === 'MOVE'
-        ? '追蹤移動中...'
+        ? mm.subMove
         : subPhase === 'QUERY'
-          ? `點選 ${selectedIds.length}/${targetCount} 顆目標球`
+          ? mm.subQuery(selectedIds.length, targetCount)
           : lastFeedback;
 
   return (
-    <section aria-label="多目標追蹤訓練" className="max-w-5xl mx-auto space-y-5">
-      <OrientationGuard moduleLabel="多目標追蹤 MOT" />
+    <section aria-label={mm.sectionAria} className="max-w-5xl mx-auto space-y-5">
+      <OrientationGuard moduleLabel={mm.orientationLabel} />
 
       <SessionControlBar
-        moduleTitle="2. 多目標追蹤（MOT）"
-        variantBadge={`${totalBalls} 球 · ${targetCount} 目標`}
+        moduleTitle={mm.controlTitle}
+        variantBadge={mm.badge(totalBalls, targetCount)}
         phase={phase}
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
@@ -768,33 +765,33 @@ export const MotView: React.FC<MotViewProps> = ({
         isDemo={demoState !== 'idle'}
         onStopDemo={stopDemo}
         statusItems={[
-          { label: '試次', value: `${trialIndex + 1} / ${MOT_TOTAL_TRIALS}`, tone: 'primary' },
-          { label: '速率', value: `${currentSpeed.toFixed(1)} px/s`, tone: 'neutral' },
-          { label: '階段', value: subPhaseLabel, tone: 'accent' },
+          { label: mm.statusTrial, value: `${trialIndex + 1} / ${MOT_TOTAL_TRIALS}`, tone: 'primary' },
+          { label: mm.statusSpeed, value: `${currentSpeed.toFixed(1)} px/s`, tone: 'neutral' },
+          { label: mm.statusStage, value: subPhaseLabel, tone: 'accent' },
         ]}
         rightSlot={
           <div className="flex flex-wrap items-center gap-2">
             <select
-              aria-label="總球數"
+              aria-label={mm.totalBallsAria}
               value={totalBalls}
               onChange={(e) => setTotalBalls(Number(e.target.value))}
               className="min-h-12 px-3 rounded-xl border border-[#c4c6cf] bg-[#f7f9fc] text-sm font-semibold"
             >
               {[8, 10, 12, 14, 16].map((m) => (
                 <option key={m} value={m}>
-                  {m} 球
+                  {mm.totalBallsOption(m)}
                 </option>
               ))}
             </select>
             <select
-              aria-label="目標球數"
+              aria-label={mm.targetCountAria}
               value={targetCount}
               onChange={(e) => setTargetCount(Number(e.target.value))}
               className="min-h-12 px-3 rounded-xl border border-[#c4c6cf] bg-[#f7f9fc] text-sm font-semibold"
             >
-              {[3, 4, 5, 6].map((t) => (
-                <option key={t} value={t}>
-                  {t} 顆目標
+              {[3, 4, 5, 6].map((tCnt) => (
+                <option key={tCnt} value={tCnt}>
+                  {mm.targetCountOption(tCnt)}
                 </option>
               ))}
             </select>
@@ -804,7 +801,7 @@ export const MotView: React.FC<MotViewProps> = ({
               onPointerDown={handleStart}
               className="btn-tactile min-h-12 px-5 rounded-xl bg-brand-primary text-white font-semibold text-sm hover:opacity-95"
             >
-              開始訓練
+              {t.common.startTraining}
             </button>
           </div>
         }
@@ -822,7 +819,7 @@ export const MotView: React.FC<MotViewProps> = ({
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-4 sm:p-6 shadow-studio space-y-4">
         <PauseOverlay
           visible={phase === 'PAUSED'}
-          moduleTitle="2. 多目標追蹤（MOT）"
+          moduleTitle={mm.controlTitle}
           onResume={handlePauseToggle}
           onAbandon={handleAbandon}
           onReturnHome={handleReturnHomeSafe}
@@ -855,7 +852,7 @@ export const MotView: React.FC<MotViewProps> = ({
               onPointerDown={handleConfirmQuery}
               className="btn-tactile min-h-12 px-6 rounded-xl bg-brand-secondary text-white font-semibold text-sm disabled:opacity-40"
             >
-              確認選擇（{selectedIds.length}/{targetCount}）
+              {mm.confirmSelection(selectedIds.length, targetCount)}
             </button>
           </div>
         )}
@@ -864,13 +861,13 @@ export const MotView: React.FC<MotViewProps> = ({
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-[#74777f]">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-3 h-3 rounded-full bg-[#FDBA74] border border-[#EA580C]" />
-              橙色光環：目標球 ({targetCount} 顆)
+              {mm.legendTarget(targetCount)}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="w-3 h-3 rounded-full bg-[#1E3A5F]" />
-              藍色：干擾球 ({totalBalls - targetCount} 顆)
+              {mm.legendDistractor(totalBalls - targetCount)}
             </span>
-            <span>· 追蹤移動 8 秒後指認，對稱階梯法自動調速</span>
+            <span>{mm.legendHint}</span>
           </div>
         )}
 
@@ -882,12 +879,12 @@ export const MotView: React.FC<MotViewProps> = ({
             onReturnHome={handleReturnHomeSafe}
             metrics={[
               {
-                label: '末六題幾何平均速度',
+                label: mm.summarySpeed,
                 value: `${lastSummary.primaryMetricValue.toFixed(2)} px/s`,
                 accent: 'primary',
               },
               {
-                label: '試次全對率',
+                label: mm.summaryAccuracy,
                 value:
                   lastSummary.accuracy !== null
                     ? `${Math.round(lastSummary.accuracy * 100)}%`
@@ -895,11 +892,11 @@ export const MotView: React.FC<MotViewProps> = ({
                 accent: 'success',
               },
               {
-                label: '輸入歸類',
+                label: mm.summaryInput,
                 value: lastSummary.inputProfile,
               },
               {
-                label: '最後階梯速率',
+                label: mm.summaryFinalSpeed,
                 value: `${Number(lastSummary.metadata.finalSpeedPxPerSec ?? MOT_INITIAL_SPEED).toFixed(1)} px/s`,
               },
             ]}

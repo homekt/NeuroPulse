@@ -7,9 +7,17 @@
 
 export type ThemeMode = 'light' | 'dark';
 export type UiFontScale = 'normal' | 'large' | 'xlarge';
+export type Locale = 'zh-TW' | 'en' | 'ja';
 
 const THEME_STORAGE_KEY = 'ct-theme';
 const FONT_SCALE_STORAGE_KEY = 'ct-font-scale';
+const LOCALE_STORAGE_KEY = 'ct-locale';
+
+const LOCALE_TITLES: Record<Locale, string> = {
+  'zh-TW': 'NeuroPulse · 視覺與大腦認知訓練 PWA',
+  en: 'NeuroPulse · Cognitive & Visual Trainer PWA',
+  ja: 'NeuroPulse · 視覚・脳認知トレーニング PWA',
+};
 
 export function readInitialThemeMode(): ThemeMode {
   if (typeof window === 'undefined') return 'light';
@@ -52,6 +60,31 @@ export function applyFontScale(scale: UiFontScale): void {
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(FONT_SCALE_STORAGE_KEY, scale);
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }
+}
+
+export function readInitialLocale(): Locale {
+  if (typeof window === 'undefined') return 'zh-TW';
+  try {
+    const val = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+    if (val === 'en' || val === 'ja') return val;
+    return 'zh-TW';
+  } catch {
+    return 'zh-TW';
+  }
+}
+
+export function applyLocale(locale: Locale): void {
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = locale;
+    document.title = LOCALE_TITLES[locale];
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
     } catch {
       // Ignore storage quota / privacy mode errors
     }

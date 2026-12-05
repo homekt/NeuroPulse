@@ -11,8 +11,9 @@ import {
   computePersonalBest,
   formatSessionDateTime,
   formatSessionMetric,
-  MODULE_GUIDES,
+  getModuleGuide,
 } from '../data/moduleGuides';
+import { useI18n } from '../i18n/context';
 import { db } from '../storage/db';
 
 export interface ModuleInfoAndHistoryProps {
@@ -28,10 +29,11 @@ export const ModuleInfoAndHistory: React.FC<ModuleInfoAndHistoryProps> = ({
   refreshTrigger,
   onHistoryChanged,
 }) => {
+  const { locale, t } = useI18n();
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [guideOpen, setGuideOpen] = useState(true);
 
-  const guide = MODULE_GUIDES[moduleId];
+  const guide = getModuleGuide(moduleId, locale);
 
   const loadModuleSessions = useCallback(async () => {
     const rows = await db.sessions.where('moduleId').equals(moduleId).toArray();
@@ -81,7 +83,7 @@ export const ModuleInfoAndHistory: React.FC<ModuleInfoAndHistoryProps> = ({
               {guide.domain}
             </span>
             <h2 className="text-base sm:text-lg font-bold text-brand-primary">
-              科學原理與訓練方法
+              {t.moduleInfo.sciPrincipleTitle}
             </h2>
           </div>
 
@@ -90,7 +92,7 @@ export const ModuleInfoAndHistory: React.FC<ModuleInfoAndHistoryProps> = ({
             onClick={() => setGuideOpen((v) => !v)}
             className="btn-tactile min-h-12 px-4 rounded-xl bg-[#f2f4f7] hover:bg-[#e6e8eb] text-[#43474e] text-xs font-semibold"
           >
-            {guideOpen ? '收合說明' : '展開原理與方法'}
+            {guideOpen ? t.moduleInfo.collapseGuide : t.moduleInfo.expandGuide}
           </button>
         </div>
 
@@ -98,13 +100,13 @@ export const ModuleInfoAndHistory: React.FC<ModuleInfoAndHistoryProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-1">
             <div className="lg:col-span-5 bg-[#f7f9fc] rounded-xl border border-[#c4c6cf]/60 p-4 space-y-2">
               <h3 className="text-xs font-bold tracking-wide text-brand-primary uppercase">
-                認知科學原理
+                {t.moduleInfo.principleHeading}
               </h3>
               <p className="text-xs sm:text-sm text-[#43474e] leading-relaxed">
                 {guide.principle}
               </p>
               <div className="pt-2 border-t border-[#c4c6cf]/50">
-                <h4 className="text-xs font-bold text-[#43655a]">計分與指標解讀</h4>
+                <h4 className="text-xs font-bold text-[#43655a]">{t.moduleInfo.metricHeading}</h4>
                 <p className="text-xs text-[#43474e] leading-relaxed mt-1">
                   {guide.metricExplanation}
                 </p>
@@ -113,7 +115,7 @@ export const ModuleInfoAndHistory: React.FC<ModuleInfoAndHistoryProps> = ({
 
             <div className="lg:col-span-7 bg-[#f7f9fc] rounded-xl border border-[#c4c6cf]/60 p-4 space-y-2.5">
               <h3 className="text-xs font-bold tracking-wide text-brand-primary uppercase">
-                操作步驟與訓練方法
+                {t.moduleInfo.stepsHeading}
               </h3>
               <ol className="space-y-2">
                 {guide.methods.map((step, idx) => (
@@ -138,54 +140,54 @@ export const ModuleInfoAndHistory: React.FC<ModuleInfoAndHistoryProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-brand-primary">
-              本模組歷史成績紀錄
+              {t.moduleInfo.historyTitle}
             </h2>
             <p className="text-xs text-[#74777f]">
-              每次完成測驗後會自動寫入本機 IndexedDB（中途放棄或返回主畫面不會誤記）。
+              {t.moduleInfo.historySubtitle}
             </p>
           </div>
           <span className="px-3 py-1 rounded-full bg-[#f2f4f7] text-xs font-semibold text-[#43474e] tabular-nums">
-            共 {sessions.length} 筆紀錄
+            {t.moduleInfo.totalRecords(sessions.length)}
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="bg-[#f7f9fc] rounded-xl border border-[#c4c6cf]/60 p-3.5">
-            <div className="text-xs font-medium text-[#74777f]">已記錄場次</div>
+            <div className="text-xs font-medium text-[#74777f]">{t.moduleInfo.recordedSessions}</div>
             <div className="text-xl font-bold text-brand-primary tabular-nums mt-0.5">
-              {sessions.length} 場
+              {t.moduleInfo.sessionsUnit(sessions.length)}
             </div>
           </div>
           <div className="bg-[#f7f9fc] rounded-xl border border-[#c4c6cf]/60 p-3.5">
-            <div className="text-xs font-medium text-[#74777f]">個人最佳紀錄 (PB)</div>
+            <div className="text-xs font-medium text-[#74777f]">{t.moduleInfo.personalBest}</div>
             <div className="text-xl font-bold text-[#43655a] tabular-nums mt-0.5">
-              {personalBest ? formatSessionMetric(personalBest) : '尚無紀錄'}
+              {personalBest ? formatSessionMetric(personalBest, locale) : t.moduleInfo.noRecord}
             </div>
           </div>
           <div className="bg-[#f7f9fc] rounded-xl border border-[#c4c6cf]/60 p-3.5">
-            <div className="text-xs font-medium text-[#74777f]">最近一次成績</div>
+            <div className="text-xs font-medium text-[#74777f]">{t.moduleInfo.latestScore}</div>
             <div className="text-xl font-bold text-[#191c1e] tabular-nums mt-0.5">
-              {latestSession ? formatSessionMetric(latestSession) : '尚無紀錄'}
+              {latestSession ? formatSessionMetric(latestSession, locale) : t.moduleInfo.noRecord}
             </div>
           </div>
         </div>
 
         {sessions.length === 0 ? (
           <div className="py-8 text-center rounded-xl bg-[#f7f9fc] border border-dashed border-[#c4c6cf] text-xs sm:text-sm text-[#74777f]">
-            目前尚無此模組的歷史成績，完成一輪測驗後將立即記錄於此。
+            {t.moduleInfo.emptyHistory}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs sm:text-sm border-collapse">
               <thead>
                 <tr className="border-b border-[#c4c6cf]/60 text-[#74777f]">
-                  <th className="py-2 pr-3 font-semibold">日期時間</th>
-                  <th className="py-2 pr-3 font-semibold">規格 / 變體</th>
-                  <th className="py-2 pr-3 font-semibold">主指標成績</th>
-                  <th className="py-2 pr-3 font-semibold">正確率</th>
-                  <th className="py-2 pr-3 font-semibold">輸入裝置</th>
-                  <th className="py-2 pr-3 font-semibold">品質</th>
-                  <th className="py-2 text-right font-semibold">操作</th>
+                  <th className="py-2 pr-3 font-semibold">{t.moduleInfo.table.dateTime}</th>
+                  <th className="py-2 pr-3 font-semibold">{t.moduleInfo.table.variant}</th>
+                  <th className="py-2 pr-3 font-semibold">{t.moduleInfo.table.metric}</th>
+                  <th className="py-2 pr-3 font-semibold">{t.moduleInfo.table.accuracy}</th>
+                  <th className="py-2 pr-3 font-semibold">{t.moduleInfo.table.device}</th>
+                  <th className="py-2 pr-3 font-semibold">{t.moduleInfo.table.quality}</th>
+                  <th className="py-2 text-right font-semibold">{t.moduleInfo.table.action}</th>
                 </tr>
               </thead>
               <tbody>
@@ -196,10 +198,10 @@ export const ModuleInfoAndHistory: React.FC<ModuleInfoAndHistoryProps> = ({
                     </td>
                     <td className="py-2.5 pr-3 font-medium text-[#191c1e]">{s.variant}</td>
                     <td className="py-2.5 pr-3 font-bold text-brand-primary tabular-nums">
-                      {formatSessionMetric(s)}
+                      {formatSessionMetric(s, locale)}
                     </td>
                     <td className="py-2.5 pr-3 text-[#43474e] tabular-nums">
-                      {s.accuracy === null ? 'N/A — 無測驗題' : `${(s.accuracy * 100).toFixed(1)}%`}
+                      {s.accuracy === null ? t.common.naNoQuiz : `${(s.accuracy * 100).toFixed(1)}%`}
                     </td>
                     <td className="py-2.5 pr-3">
                       <span className="px-2 py-0.5 rounded-full bg-[#f2f4f7] text-[#43474e] text-xs">
@@ -211,11 +213,11 @@ export const ModuleInfoAndHistory: React.FC<ModuleInfoAndHistoryProps> = ({
                       s.qualityFlags.hadVisibilityHidden ||
                       s.qualityFlags.hadAudioFallback ? (
                         <span className="px-2 py-0.5 rounded-full bg-[#ffdcbd] text-[#2c1600] text-xs font-medium">
-                          含提醒
+                          {t.moduleInfo.warningShort}
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-full bg-[#c5ebdd] text-[#002019] text-xs font-semibold">
-                          有效
+                          {t.moduleInfo.validShort}
                         </span>
                       )}
                     </td>
@@ -227,7 +229,7 @@ export const ModuleInfoAndHistory: React.FC<ModuleInfoAndHistoryProps> = ({
                         }}
                         className="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#ba1a1a] hover:bg-[#ffdad6]/50"
                       >
-                        刪除
+                        {t.common.delete}
                       </button>
                     </td>
                   </tr>

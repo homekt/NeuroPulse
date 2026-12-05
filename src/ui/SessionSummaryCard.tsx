@@ -7,6 +7,7 @@
 
 import React from 'react';
 import type { QualityFlags } from '../core/types';
+import { useI18n } from '../i18n/context';
 
 export interface SummaryMetricTile {
   label: string;
@@ -25,12 +26,13 @@ export interface SessionSummaryCardProps {
 
 export const SessionSummaryCard: React.FC<SessionSummaryCardProps> = ({
   testId,
-  title = '本輪訓練結算',
+  title,
   metrics,
   qualityFlags,
   onRestart,
   onReturnHome,
 }) => {
+  const { t } = useI18n();
   const hasAnyWarning =
     qualityFlags.hadFrameDrop ||
     qualityFlags.hadVisibilityHidden ||
@@ -43,34 +45,34 @@ export const SessionSummaryCard: React.FC<SessionSummaryCardProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-bold text-brand-primary">{title}</h2>
+          <h2 className="text-lg font-bold text-brand-primary">{title ?? t.summary.defaultTitle}</h2>
           <span
             data-testid="session-saved-badge"
             className="px-2.5 py-1 rounded-full bg-[#c5ebdd] text-[#002019] text-xs font-semibold"
           >
-            ✓ 成績已自動儲存至本機紀錄
+            {t.summary.savedBadge}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {!hasAnyWarning ? (
             <span className="px-2.5 py-1 rounded-full bg-[#c5ebdd] text-[#002019] text-xs font-semibold">
-              有效基準（無異常標記）
+              {t.summary.validBaseline}
             </span>
           ) : (
             <>
               {qualityFlags.hadFrameDrop && (
                 <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold">
-                  偵測掉幀
+                  {t.summary.frameDrop}
                 </span>
               )}
               {qualityFlags.hadVisibilityHidden && (
                 <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold">
-                  曾切出視窗
+                  {t.summary.visibilityHidden}
                 </span>
               )}
               {qualityFlags.hadAudioFallback && (
                 <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold">
-                  音訊降級
+                  {t.summary.audioFallback}
                 </span>
               )}
             </>
@@ -108,14 +110,14 @@ export const SessionSummaryCard: React.FC<SessionSummaryCardProps> = ({
           onClick={onReturnHome}
           className="btn-tactile min-h-12 px-5 rounded-xl bg-white hover:bg-[#f2f4f7] border border-[#c4c6cf] text-[#43474e] text-sm font-semibold"
         >
-          返回主畫面
+          {t.summary.returnHome}
         </button>
         <button
           type="button"
           onPointerDown={onRestart}
           className="btn-tactile min-h-12 px-5 rounded-xl bg-brand-primary text-white text-sm font-semibold hover:opacity-95"
         >
-          再練一次
+          {t.summary.restart}
         </button>
       </div>
     </div>

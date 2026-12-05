@@ -11,6 +11,7 @@ import { DemoScheduler } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { InputDevice, SessionPhase, SessionRecord, TrialRecord } from '../../core/types';
+import { useI18n } from '../../i18n/context';
 import { db } from '../../storage/db';
 import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
@@ -37,6 +38,8 @@ export const TmtView: React.FC<TmtViewProps> = ({
   onSessionSaved,
   onReturnHome,
 }) => {
+  const { t } = useI18n();
+  const mt = t.modules.tmt;
   const [variant, setVariant] = useState<TmtVariant>('tmt-a');
   const [phase, setPhase] = useState<SessionPhase>('IDLE');
   const [nodes, setNodes] = useState<TmtNode[]>(() => generateTmtLayout('tmt-a'));
@@ -158,16 +161,13 @@ export const TmtView: React.FC<TmtViewProps> = ({
 
     const token = scheduler.beginRun();
     const steps = Math.min(nodes.length, 9);
-    const ruleText =
-      variant === 'tmt-a'
-        ? '依序連接數字 1 → 2 → 3 → ...'
-        : '數字與字母交替連接：1 → A → 2 → B → ...';
+    const ruleText = variant === 'tmt-a' ? mt.demoRuleA : mt.demoRuleB;
 
     setDemoState('playing');
     setDemoNextIndex(0);
     setDemoHighlightIndex(0);
     setDemoStepLabel(`1 / ${steps}`);
-    setDemoCaption(`${ruleText}（從起點「${nodes[0]?.label ?? '1'}」開始）`);
+    setDemoCaption(mt.demoStart(ruleText, nodes[0]?.label ?? '1'));
 
     for (let idx = 0; idx < steps; idx++) {
       scheduler.schedule(token, idx * 550 + 220, () => {
@@ -176,9 +176,7 @@ export const TmtView: React.FC<TmtViewProps> = ({
         const label = nodes[idx]?.label ?? '';
         const prevLabel = idx > 0 ? nodes[idx - 1]?.label : null;
         setDemoCaption(
-          prevLabel
-            ? `${ruleText}：從「${prevLabel}」連線至「${label}」`
-            : `${ruleText}：點擊起點「${label}」`,
+          prevLabel ? mt.demoConnect(ruleText, prevLabel, label) : mt.demoFirst(ruleText, label),
         );
       });
 
@@ -187,13 +185,11 @@ export const TmtView: React.FC<TmtViewProps> = ({
         if (idx === steps - 1) {
           setDemoHighlightIndex(null);
           setDemoState('done');
-          setDemoCaption(
-            `示範完成！正式測驗需依序完成全部 25 個零交叉節點（${variant.toUpperCase()}）。`,
-          );
+          setDemoCaption(mt.demoDone(variant.toUpperCase()));
         }
       });
     }
-  }, [nodes, variant]);
+  }, [mt, nodes, variant]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -324,9 +320,9 @@ export const TmtView: React.FC<TmtViewProps> = ({
   };
 
   return (
-    <section aria-label="連線測驗訓練" className="max-w-5xl mx-auto space-y-5">
+    <section aria-label={mt.sectionAria} className="max-w-5xl mx-auto space-y-5">
       <SessionControlBar
-        moduleTitle="3. 連線測驗（TMT-A / B）"
+        moduleTitle={mt.controlTitle}
         variantBadge={variant.toUpperCase()}
         phase={phase}
         onReturnHome={handleReturnHomeSafe}
@@ -336,15 +332,15 @@ export const TmtView: React.FC<TmtViewProps> = ({
         isDemo={demoState !== 'idle'}
         onStopDemo={stopDemo}
         statusItems={[
-          { label: '下一個', value: nodes[nextIndex]?.label ?? '完成', tone: 'primary' },
-          { label: '進度', value: `${nextIndex} / ${nodes.length}`, tone: 'neutral' },
-          { label: '用時', value: `${(elapsedMs / 1000).toFixed(1)}s`, tone: 'neutral' },
-          { label: '誤觸', value: String(errorCount), tone: errorCount > 0 ? 'danger' : 'neutral' },
+          { label: mt.statusNext, value: nodes[nextIndex]?.label ?? mt.statusDone, tone: 'primary' },
+          { label: mt.statusProgress, value: `${nextIndex} / ${nodes.length}`, tone: 'neutral' },
+          { label: mt.statusTime, value: `${(elapsedMs / 1000).toFixed(1)}s`, tone: 'neutral' },
+          { label: mt.statusErrors, value: String(errorCount), tone: errorCount > 0 ? 'danger' : 'neutral' },
         ]}
         rightSlot={
           <div className="flex flex-wrap items-center gap-2">
             <select
-              aria-label="連線測驗變體"
+              aria-label={mt.variantAria}
               value={variant}
               onChange={(e) => {
                 stopDemo();
@@ -354,15 +350,15 @@ export const TmtView: React.FC<TmtViewProps> = ({
               }}
               className="min-h-12 px-3 rounded-xl border border-[#c4c6cf] bg-[#f7f9fc] text-sm font-semibold"
             >
-              <option value="tmt-a">TMT-A (1..25)</option>
-              <option value="tmt-b">TMT-B (1-A..12-L-13)</option>
+              <option value="tmt-a">{mt.optionA}</option>
+              <option value="tmt-b">{mt.optionB}</option>
             </select>
             <button
               type="button"
               onPointerDown={startSession}
               className="btn-tactile min-h-12 px-5 rounded-xl bg-brand-primary text-white font-semibold text-sm hover:opacity-95"
             >
-              開始訓練
+              {t.common.startTraining}
             </button>
           </div>
         }
@@ -380,7 +376,7 @@ export const TmtView: React.FC<TmtViewProps> = ({
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-4 sm:p-6 shadow-studio space-y-4">
         <PauseOverlay
           visible={phase === 'PAUSED'}
-          moduleTitle="3. 連線測驗（TMT-A / B）"
+          moduleTitle={mt.controlTitle}
           onResume={handlePauseToggle}
           onAbandon={handleAbandon}
           onReturnHome={handleReturnHomeSafe}
@@ -479,9 +475,7 @@ export const TmtView: React.FC<TmtViewProps> = ({
               </svg>
             </div>
             <p className="text-center text-xs text-[#74777f]">
-              {variant === 'tmt-a'
-                ? '依序點擊或劃線連接 1 → 2 → ... → 25 · 嚴格零交叉節點佈局'
-                : '交替連接數字與字母：1 → A → 2 → B → ... → 12 → L → 13'}
+              {variant === 'tmt-a' ? mt.hintA : mt.hintB}
             </p>
           </div>
         )}
@@ -493,21 +487,21 @@ export const TmtView: React.FC<TmtViewProps> = ({
             onReturnHome={handleReturnHomeSafe}
             metrics={[
               {
-                label: `完成時間 (${lastSummary.variant})`,
+                label: mt.summaryTime(lastSummary.variant),
                 value: `${Math.round(lastSummary.primaryMetricValue)} ms`,
                 accent: 'primary',
               },
               {
-                label: '誤觸次數',
-                value: `${String(lastSummary.metadata.errorCount ?? 0)} 次`,
+                label: mt.summaryErrors,
+                value: mt.summaryErrorUnit(Number(lastSummary.metadata.errorCount ?? 0)),
                 accent: Number(lastSummary.metadata.errorCount ?? 0) > 0 ? 'danger' : 'success',
               },
               {
-                label: '輸入歸類',
+                label: mt.summaryInput,
                 value: lastSummary.inputProfile,
               },
               {
-                label: '平均單節點間隔',
+                label: mt.summaryAvgNode,
                 value:
                   lastSummary.meanReactionTimeMs !== null
                     ? `${Math.round(lastSummary.meanReactionTimeMs)} ms`

@@ -6,6 +6,7 @@
  */
 
 import React from 'react';
+import { useI18n } from '../i18n/context';
 
 export interface AutoDemoBannerProps {
   readonly visible: boolean;
@@ -24,6 +25,7 @@ export const AutoDemoBanner: React.FC<AutoDemoBannerProps> = ({
   onReplay,
   onStop,
 }) => {
+  const { t } = useI18n();
   if (!visible) return null;
 
   return (
@@ -39,7 +41,7 @@ export const AutoDemoBanner: React.FC<AutoDemoBannerProps> = ({
           ) : (
             <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[#43655a] demo-pulse-dot" />
           )}
-          <span>{isFinished ? '展示完成' : '自動操作展示中'}</span>
+          <span>{isFinished ? t.common.demoDoneBadge : t.common.demoPlayingBadge}</span>
         </span>
 
         {stepLabel && (
@@ -64,7 +66,7 @@ export const AutoDemoBanner: React.FC<AutoDemoBannerProps> = ({
           onClick={onReplay}
           className="btn-tactile min-h-10 px-3.5 rounded-xl bg-white hover:bg-[#f2f4f7] border border-[#c4c6cf] text-xs font-semibold text-[#191c1e]"
         >
-          重新播放
+          {t.common.replayDemo}
         </button>
         <button
           type="button"
@@ -72,7 +74,7 @@ export const AutoDemoBanner: React.FC<AutoDemoBannerProps> = ({
           onClick={onStop}
           className="btn-tactile min-h-10 px-3.5 rounded-xl bg-brand-primary text-white text-xs font-semibold hover:opacity-95"
         >
-          停止展示
+          {t.common.stopDemo}
         </button>
       </div>
     </div>

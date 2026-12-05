@@ -11,6 +11,8 @@ import { DemoScheduler } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { SessionPhase, SessionRecord, TrialRecord } from '../../core/types';
+import { useI18n } from '../../i18n/context';
+import { MESSAGES_BY_LOCALE } from '../../i18n/context';
 import { db } from '../../storage/db';
 import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
@@ -18,7 +20,7 @@ import { PauseOverlay } from '../../ui/PauseOverlay';
 import { SessionControlBar } from '../../ui/SessionControlBar';
 import { SessionSummaryCard } from '../../ui/SessionSummaryCard';
 import {
-  BUILTIN_PASSAGES,
+  ALL_BUILTIN_PASSAGES,
   computeTokenDurationMs,
   finalizeRsvpSession,
   tokenizeRsvpText,
@@ -36,11 +38,13 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
   onSessionSaved,
   onReturnHome,
 }) => {
+  const { locale, t } = useI18n();
+  const mr = t.modules.rsvp;
   const [sourceMode, setSourceMode] = useState<'builtin' | 'custom'>('builtin');
-  const [passageId, setPassageId] = useState(BUILTIN_PASSAGES[0]!.id);
-  const [customText, setCustomText] = useState(
-    '請在此貼上任意英文或繁體中文文章進行快速序列閱讀訓練。自由貼文模式不提供理解測驗題，結算正確率將標示為不適用。',
+  const [passageId, setPassageId] = useState(
+    () => ALL_BUILTIN_PASSAGES.find((p) => p.language === locale)?.id ?? ALL_BUILTIN_PASSAGES[0]!.id,
   );
+  const [customText, setCustomText] = useState(() => mr.defaultCustomText);
   const [wpm, setWpm] = useState(350);
   const [phase, setPhase] = useState<SessionPhase>('IDLE');
   const [tokens, setTokens] = useState<RsvpToken[]>([]);
@@ -74,9 +78,19 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
   inQuizRef.current = inQuiz;
 
   const activePassage = useMemo(
-    () => BUILTIN_PASSAGES.find((p) => p.id === passageId) ?? BUILTIN_PASSAGES[0]!,
+    () => ALL_BUILTIN_PASSAGES.find((p) => p.id === passageId) ?? ALL_BUILTIN_PASSAGES[0]!,
     [passageId],
   );
+
+  useEffect(() => {
+    if (phase !== 'IDLE' || demoState !== 'idle') return;
+    const matched = ALL_BUILTIN_PASSAGES.find((p) => p.language === locale);
+    if (matched) {
+      setPassageId(matched.id);
+    }
+    const defaults = Object.values(MESSAGES_BY_LOCALE).map((m) => m.modules.rsvp.defaultCustomText);
+    setCustomText((prev) => (defaults.includes(prev) ? mr.defaultCustomText : prev));
+  }, [demoState, locale, mr.defaultCustomText, phase]);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -254,9 +268,7 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
     setDemoTokenIdx(0);
     setDemoQuizStage('reading');
     setDemoStepLabel(`1 / ${slice.length}`);
-    setDemoCaption(
-      `視線固定於中央「紅色 ORP 最佳辨識點」，詞彙將以 ${demoWpm} WPM 逐詞閃現（抑制默讀）`,
-    );
+    setDemoCaption(mr.demoIntro(demoWpm));
 
     let elapsed = 0;
     slice.forEach((tok, idx) => {
@@ -270,21 +282,21 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
     if (sourceMode === 'builtin' && activePassage.questions.length > 0) {
       scheduler.schedule(token, elapsed + 200, () => {
         setDemoQuizStage('quiz');
-        setDemoStepLabel('理解測驗');
-        setDemoCaption('閱讀結束後，內建短文會出現 3 題理解測驗以評估閱讀吸收率');
+        setDemoStepLabel(mr.demoStepLabelQuiz);
+        setDemoCaption(mr.demoQuizCaption);
       });
       scheduler.schedule(token, elapsed + 1100, () => {
         setDemoQuizStage('answered');
         setDemoState('done');
-        setDemoCaption('示範完成！自由切換 150～1000 WPM 與內建雙語文章或自訂文本。');
+        setDemoCaption(mr.demoDoneBuiltin);
       });
     } else {
       scheduler.schedule(token, elapsed + 200, () => {
         setDemoState('done');
-        setDemoCaption('示範完成！自由貼文模式不設題庫，結算正確率將標示為 N/A。');
+        setDemoCaption(mr.demoDoneCustom);
       });
     }
-  }, [activePassage.questions.length, activePassage.text, clearTimer, customText, sourceMode]);
+  }, [activePassage.questions.length, activePassage.text, clearTimer, customText, mr, sourceMode]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
@@ -371,9 +383,9 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
   const currentDemoToken = demoTokens[demoTokenIdx];
 
   return (
-    <section aria-label="RSVP 快速序列視覺閱讀" className="max-w-5xl mx-auto space-y-5">
+    <section aria-label={mr.sectionAria} className="max-w-5xl mx-auto space-y-5">
       <SessionControlBar
-        moduleTitle="9. RSVP 速讀訓練"
+        moduleTitle={mr.controlTitle}
         variantBadge={`${wpm} WPM`}
         phase={phase}
         onReturnHome={handleReturnHomeSafe}
@@ -384,11 +396,11 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
         onStopDemo={stopDemo}
         statusItems={[
           {
-            label: '進度',
-            value: inQuiz ? '理解測驗' : `${tokenIdx + 1} / ${tokens.length}`,
+            label: mr.statusProgress,
+            value: inQuiz ? mr.statusQuiz : `${tokenIdx + 1} / ${tokens.length}`,
             tone: 'primary',
           },
-          { label: '速率', value: `${wpm} WPM`, tone: 'neutral' },
+          { label: mr.statusSpeed, value: `${wpm} WPM`, tone: 'neutral' },
         ]}
         rightSlot={
           <button
@@ -396,7 +408,7 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
             onPointerDown={handleStart}
             className="btn-tactile min-h-12 px-5 rounded-xl bg-brand-primary text-white font-semibold text-sm hover:opacity-95"
           >
-            開始速讀
+            {mr.startBtn}
           </button>
         }
       />
@@ -413,7 +425,7 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-5">
         <PauseOverlay
           visible={phase === 'PAUSED'}
-          moduleTitle="9. RSVP 速讀訓練"
+          moduleTitle={mr.controlTitle}
           onResume={handlePauseToggle}
           onAbandon={handleAbandon}
           onReturnHome={handleReturnHomeSafe}
@@ -432,7 +444,7 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
                       : 'bg-white border border-[#c4c6cf] text-[#43474e]'
                   }`}
                 >
-                  內建雙語題庫 (5 篇)
+                  {mr.sourceBuiltin}
                 </button>
                 <button
                   type="button"
@@ -443,13 +455,13 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
                       : 'bg-white border border-[#c4c6cf] text-[#43474e]'
                   }`}
                 >
-                  自由貼上 / 匯入文本
+                  {mr.sourceCustom}
                 </button>
               </div>
 
               <div className="flex items-center gap-3">
                 <label htmlFor="rsvp-wpm" className="text-sm font-semibold text-[#191c1e] tabular-nums">
-                  速度：{wpm} WPM
+                  {mr.speedLabel(wpm)}
                 </label>
                 <input
                   id="rsvp-wpm"
@@ -466,14 +478,14 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
 
             {sourceMode === 'builtin' ? (
               <select
-                aria-label="選擇內建短文"
+                aria-label={mr.passageSelectAria}
                 value={passageId}
                 onChange={(e) => setPassageId(e.target.value)}
                 className="w-full min-h-12 px-3 rounded-xl border border-[#c4c6cf] bg-white text-sm font-semibold"
               >
-                {BUILTIN_PASSAGES.map((p) => (
+                {ALL_BUILTIN_PASSAGES.map((p) => (
                   <option key={p.id} value={p.id}>
-                    [{p.language === 'zh-TW' ? '繁中' : 'EN'}] {p.title}
+                    [{mr.langTag[p.language]}] {p.title}
                   </option>
                 ))}
               </select>
@@ -484,10 +496,10 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
                   value={customText}
                   onChange={(e) => setCustomText(e.target.value)}
                   className="w-full p-3 rounded-xl border border-[#c4c6cf] bg-white text-sm"
-                  placeholder="貼上繁體中文或英文文章..."
+                  placeholder={mr.customPlaceholder}
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#43474e]">
-                  <span>自由貼文無題庫，結算正確率將明確標示為「N/A — 無測驗題」。</span>
+                  <span>{mr.customNotice}</span>
                   <input
                     type="file"
                     accept=".txt,.md"
@@ -510,14 +522,14 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
               <span className="flex-1 text-left text-[#191c1e]">{currentDemoToken.right}</span>
             </div>
             <div className="mt-5 text-xs font-medium text-[#74777f] tabular-nums">
-              示範進度 {demoTokenIdx + 1} / {demoTokens.length} · 紅字為 ORP 對齊錨點
+              {mr.demoProgress(demoTokenIdx + 1, demoTokens.length)}
             </div>
           </div>
         )}
 
         {demoState !== 'idle' && demoQuizStage !== 'reading' && activePassage.questions[0] && (
           <div className="space-y-3 bg-[#f7f9fc] p-5 rounded-2xl border border-[#c4c6cf]/60">
-            <h2 className="text-base font-bold text-brand-primary">理解測驗範例（第 1 題）</h2>
+            <h2 className="text-base font-bold text-brand-primary">{mr.demoQuizTitle}</h2>
             <div className="bg-white p-4 rounded-xl border border-[#c4c6cf]/60 space-y-2.5">
               <p className="text-sm font-semibold text-[#191c1e]">
                 1. {activePassage.questions[0].prompt}
@@ -537,7 +549,7 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
                       }`}
                     >
                       <span>{opt}</span>
-                      {isAnswer && <span>✓ 正解</span>}
+                      {isAnswer && <span>{mr.demoCorrectBadge}</span>}
                     </div>
                   );
                 })}
@@ -554,14 +566,14 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
               <span className="flex-1 text-left text-[#191c1e]">{currentToken.right}</span>
             </div>
             <div className="mt-5 text-xs font-medium text-[#74777f] tabular-nums">
-              {tokenIdx + 1} / {tokens.length} · {wpm} WPM · 按 Esc 暫停
+              {mr.runningHint(tokenIdx + 1, tokens.length, wpm)}
             </div>
           </div>
         )}
 
         {phase === 'RUNNING' && inQuiz && (
           <div className="space-y-4 bg-[#f7f9fc] p-5 rounded-2xl border border-[#c4c6cf]/60">
-            <h2 className="text-base font-bold text-brand-primary">理解測驗（共 3 題）</h2>
+            <h2 className="text-base font-bold text-brand-primary">{mr.quizTitle}</h2>
             {activePassage.questions.map((q, qIdx) => (
               <div key={q.prompt} className="bg-white p-4 rounded-xl border border-[#c4c6cf]/60 space-y-2.5">
                 <p className="text-sm font-semibold text-[#191c1e]">
@@ -593,7 +605,7 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
               }}
               className="btn-tactile min-h-12 px-6 rounded-xl bg-brand-secondary text-white font-semibold text-sm disabled:opacity-40"
             >
-              送出測驗答案
+              {mr.submitQuiz}
             </button>
           </div>
         )}
@@ -605,25 +617,25 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
             onReturnHome={handleReturnHomeSafe}
             metrics={[
               {
-                label: '閱讀速度',
+                label: mr.summarySpeed,
                 value: `${lastSummary.primaryMetricValue} WPM`,
                 accent: 'primary',
               },
               {
-                label: '理解測驗正確率',
+                label: mr.summaryAccuracy,
                 value:
                   lastSummary.accuracy === null
-                    ? 'N/A — 無測驗題'
+                    ? t.common.naNoQuiz
                     : `${Math.round(lastSummary.accuracy * 100)}%`,
                 accent: lastSummary.accuracy === null ? 'neutral' : 'success',
               },
               {
-                label: '詞彙總數',
+                label: mr.summaryTokens,
                 value: String(lastSummary.metadata.tokenCount ?? 0),
               },
               {
-                label: '模式',
-                value: lastSummary.metadata.hasQuiz ? '內建理解測驗' : '自由貼文無題庫',
+                label: mr.summaryMode,
+                value: lastSummary.metadata.hasQuiz ? mr.summaryModeQuiz : mr.summaryModeCustom,
               },
             ]}
           />

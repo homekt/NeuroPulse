@@ -16,6 +16,7 @@ import {
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { InputDevice, SessionPhase, SessionRecord } from '../../core/types';
+import { useI18n } from '../../i18n/context';
 import { db } from '../../storage/db';
 import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
@@ -42,6 +43,8 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
   onSessionSaved,
   onReturnHome,
 }) => {
+  const { t } = useI18n();
+  const md = t.modules.dualNBack;
   const [nLevel, setNLevel] = useState(2);
   const [paceMs, setPaceMs] = useState(2500);
   const [phase, setPhase] = useState<SessionPhase>('IDLE');
@@ -335,7 +338,7 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
     setDemoVisualPressed(false);
     setDemoAudioPressed(false);
     setDemoStepLabel(`1 / ${steps.length}`);
-    setDemoCaption(`規則（N=${n}）：同時記憶方格位置與語音字母，若與 ${n} 步前相同則按對應匹配鍵！`);
+    setDemoCaption(md.demoRule(n));
 
     const stepMs = 1900;
     steps.forEach((step, idx) => {
@@ -354,10 +357,10 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
         }
 
         if (idx < n) {
-          setDemoCaption(`暖身第 ${idx + 1}/${n} 步：記住格子位置與語音「${step.letter}」（尚無 ${n} 步前參考）`);
+          setDemoCaption(md.demoWarmup(idx + 1, n, step.letter));
         } else {
           const refIdx = idx - n + 1;
-          setDemoCaption(`第 ${idx + 1} 步（語音「${step.letter}」）：對比 ${n} 步前（第 ${refIdx} 步）...`);
+          setDemoCaption(md.demoCompare(idx + 1, step.letter, n, refIdx));
         }
       });
 
@@ -371,19 +374,13 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
           setDemoAudioPressed(step.audioMatch);
           const refIdx = idx - n + 1;
           if (step.visualMatch && step.audioMatch) {
-            setDemoCaption(
-              `位置與聲音「${step.letter}」皆與第 ${refIdx} 步相同 → 雙通道同時匹配（KeyA + KeyL）！`,
-            );
+            setDemoCaption(md.demoDualMatch(step.letter, refIdx));
           } else if (step.visualMatch) {
-            setDemoCaption(
-              `位置與第 ${refIdx} 步相同，聲音不同 → 點擊「位置匹配 (KeyA)」！`,
-            );
+            setDemoCaption(md.demoVisualMatch(refIdx));
           } else if (step.audioMatch) {
-            setDemoCaption(
-              `聲音「${step.letter}」與第 ${refIdx} 步相同，位置不同 → 點擊「聲音匹配 (KeyL)」！`,
-            );
+            setDemoCaption(md.demoAudioMatch(step.letter, refIdx));
           } else {
-            setDemoCaption(`位置與聲音皆與第 ${refIdx} 步不同 → 不須按任何匹配鍵`);
+            setDemoCaption(md.demoNoMatch(refIdx));
           }
         });
       }
@@ -394,9 +391,9 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
       setDemoVisualPressed(false);
       setDemoAudioPressed(false);
       setDemoState('done');
-      setDemoCaption('示範完成！正式測驗含暖身與 20 題雙通道計分試次，結束後自動推薦下次 N 值。');
+      setDemoCaption(md.demoDone);
     });
-  }, [clearTimers]);
+  }, [clearTimers, md]);
 
   const registerMatchPress = useCallback((channel: 'visual' | 'audio', device: InputDevice) => {
     const sm = smRef.current;
@@ -484,9 +481,9 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
   const currentStim = sequence[stepIdx];
 
   return (
-    <section aria-label="雙重 N-Back 訓練" className="max-w-5xl mx-auto space-y-5">
+    <section aria-label={md.sectionAria} className="max-w-5xl mx-auto space-y-5">
       <SessionControlBar
-        moduleTitle="7. 雙重 N-Back"
+        moduleTitle={md.controlTitle}
         variantBadge={`N = ${nLevel}`}
         phase={phase}
         onReturnHome={handleReturnHomeSafe}
@@ -497,16 +494,16 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
         onStopDemo={stopDemo}
         statusItems={[
           {
-            label: '試次',
-            value: currentStim?.isScored ? '計分試次' : '暖身試次',
+            label: md.statusTrial,
+            value: currentStim?.isScored ? md.statusScored : md.statusWarmup,
             tone: currentStim?.isScored ? 'primary' : 'accent',
           },
-          { label: '進度', value: `${Math.max(0, stepIdx + 1)} / ${sequence.length}`, tone: 'neutral' },
+          { label: md.statusProgress, value: `${Math.max(0, stepIdx + 1)} / ${sequence.length}`, tone: 'neutral' },
         ]}
         rightSlot={
           <div className="flex flex-wrap items-center gap-2">
             <select
-              aria-label="N 值設定"
+              aria-label={md.nSelectAria}
               data-testid="dnb-n-select"
               value={nLevel}
               onChange={(e) => {
@@ -522,15 +519,15 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
               ))}
             </select>
             <select
-              aria-label="刺激間隔"
+              aria-label={md.paceAria}
               data-testid="dnb-pace"
               value={paceMs}
               onChange={(e) => setPaceMs(Number(e.target.value))}
               className="min-h-12 px-3 rounded-xl border border-[#c4c6cf] bg-[#f7f9fc] text-sm font-semibold"
             >
-              <option value={2500}>標準 2500ms</option>
-              <option value={1200}>緊湊 1200ms</option>
-              <option value={400}>極速 400ms</option>
+              <option value={2500}>{md.paceStandard}</option>
+              <option value={1200}>{md.paceCompact}</option>
+              <option value={400}>{md.paceFast}</option>
             </select>
             <button
               type="button"
@@ -538,7 +535,7 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
               onPointerDown={handleStart}
               className="btn-tactile min-h-12 px-5 rounded-xl bg-brand-primary text-white font-semibold text-sm hover:opacity-95"
             >
-              開始訓練
+              {t.common.startTraining}
             </button>
           </div>
         }
@@ -556,7 +553,7 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-5">
         <PauseOverlay
           visible={phase === 'PAUSED'}
-          moduleTitle="7. 雙重 N-Back"
+          moduleTitle={md.controlTitle}
           onResume={handlePauseToggle}
           onAbandon={handleAbandon}
           onReturnHome={handleReturnHomeSafe}
@@ -584,7 +581,7 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
                       }`}
                     >
                       #{idx + 1} {idx <= demoStepIdx ? s.letter : '?'}
-                      {isRef ? ' (N步前)' : ''}
+                      {isRef ? ` ${md.nBackAgoTag}` : ''}
                     </div>
                   );
                 })}
@@ -616,10 +613,10 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
 
             <div className="text-center text-xs font-medium text-[#74777f] h-5">
               {phase === 'RUNNING' && activeLetter
-                ? `語音刺激：${activeLetter}`
+                ? md.voiceStimulus(activeLetter)
                 : demoState !== 'idle' && demoActiveLetter
-                  ? `示範語音刺激：${demoActiveLetter}`
-                  : `位置或字母與 ${nLevel} 步前相同時按下對應匹配鍵（KeyA / KeyL）`}
+                  ? md.demoVoiceStimulus(demoActiveLetter)
+                  : md.idlePrompt(nLevel)}
             </div>
 
             <div className="grid grid-cols-2 gap-3 max-w-xl mx-auto">
@@ -638,8 +635,8 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
                 }`}
               >
                 {demoState !== 'idle' && demoVisualPressed
-                  ? '✓ 位置匹配 (KeyA)'
-                  : '位置匹配 (KeyA)'}
+                  ? `✓ ${md.btnVisual}`
+                  : md.btnVisual}
               </button>
               <button
                 type="button"
@@ -656,8 +653,8 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
                 }`}
               >
                 {demoState !== 'idle' && demoAudioPressed
-                  ? '✓ 聲音匹配 (KeyL)'
-                  : '聲音匹配 (KeyL)'}
+                  ? `✓ ${md.btnAudio}`
+                  : md.btnAudio}
               </button>
             </div>
           </>
@@ -671,21 +668,21 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
             onReturnHome={handleReturnHomeSafe}
             metrics={[
               {
-                label: '雙通道綜合正確率',
+                label: md.summaryAccuracy,
                 value: `${(lastSummary.evalResult.accuracy * 100).toFixed(1)}%`,
                 accent: 'primary',
               },
               {
-                label: '視覺 / 聽覺分項',
+                label: md.summaryBreakdown,
                 value: `${(lastSummary.evalResult.visualScore * 100).toFixed(0)}% / ${(lastSummary.evalResult.audioScore * 100).toFixed(0)}%`,
               },
               {
-                label: '建議下次 N 值',
+                label: md.summaryNextN,
                 value: `N = ${lastSummary.evalResult.nextN}`,
                 accent: 'success',
               },
               {
-                label: '輸入歸類',
+                label: md.summaryInput,
                 value: lastSummary.record.inputProfile,
               },
             ]}

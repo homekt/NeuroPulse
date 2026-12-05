@@ -5,6 +5,7 @@
  * 程式用途：實作史楚普測驗（48 題精準配比、2500ms 逾時與 RT<150ms 搶答過濾）引擎
  */
 
+import type { Locale } from '../../core/preferences';
 import type { TrialRecord } from '../../core/types';
 import { shuffleArray } from '../schulte/engine';
 
@@ -13,6 +14,16 @@ export type StroopCondition = 'congruent' | 'incongruent' | 'neutral';
 
 export const STROOP_RESPONSE_WINDOW_MS = 2500;
 export const STROOP_MIN_VALID_RT_MS = 150;
+
+export const STROOP_COLOR_LABELS: Record<Locale, Record<StroopColor, string>> = {
+  'zh-TW': { red: '紅', green: '綠', blue: '藍', yellow: '黃' },
+  en: { red: 'RED', green: 'GREEN', blue: 'BLUE', yellow: 'YELLOW' },
+  ja: { red: '赤', green: '緑', blue: '青', yellow: '黄' },
+};
+
+export function getStroopColorLabel(color: StroopColor, locale: Locale = 'zh-TW'): string {
+  return STROOP_COLOR_LABELS[locale][color];
+}
 
 export const STROOP_COLOR_META: Record<
   StroopColor,
@@ -32,15 +43,19 @@ export interface StroopStimulus {
   inkColor: StroopColor;
 }
 
-export function generateStroopTrials(rng: () => number = Math.random): StroopStimulus[] {
+export function generateStroopTrials(
+  rng: () => number = Math.random,
+  locale: Locale = 'zh-TW',
+): StroopStimulus[] {
   const list: StroopStimulus[] = [];
+  const labels = STROOP_COLOR_LABELS[locale];
 
   // 16 congruent: 4 per color
   for (const color of COLORS) {
     for (let i = 0; i < 4; i++) {
       list.push({
         condition: 'congruent',
-        wordText: STROOP_COLOR_META[color].label,
+        wordText: labels[color],
         inkColor: color,
       });
     }
@@ -53,7 +68,7 @@ export function generateStroopTrials(rng: () => number = Math.random): StroopSti
       for (let rep = 0; rep < 2; rep++) {
         list.push({
           condition: 'incongruent',
-          wordText: STROOP_COLOR_META[wordColor].label,
+          wordText: labels[wordColor],
           inkColor: ink,
         });
       }

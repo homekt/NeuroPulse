@@ -6,12 +6,14 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { useI18n } from '../i18n/context';
 
 export interface OrientationGuardProps {
   moduleLabel: string;
 }
 
 export const OrientationGuard: React.FC<OrientationGuardProps> = ({ moduleLabel }) => {
+  const { t } = useI18n();
   const [isNarrowPortrait, setIsNarrowPortrait] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
@@ -35,14 +37,14 @@ export const OrientationGuard: React.FC<OrientationGuardProps> = ({ moduleLabel 
       className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950 flex items-center justify-between gap-3"
     >
       <p className="text-xs sm:text-sm leading-relaxed">
-        建議將裝置轉為橫向（Landscape）以獲得「{moduleLabel}」最佳視覺視野與觸控熱區體驗。
+        {t.orientation.advice(moduleLabel)}
       </p>
       <button
         type="button"
         onClick={() => setDismissed(true)}
         className="min-h-12 min-w-12 px-3 rounded-lg bg-amber-200 hover:bg-amber-300 text-xs font-semibold shrink-0"
       >
-        關閉
+        {t.orientation.close}
       </button>
     </div>
   );
