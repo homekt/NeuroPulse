@@ -36,7 +36,7 @@ jobs:
 
       - name: Build production PWA for GitHub Pages
         env:
-          VITE_BASE_PATH: /cognitive-trainer-pwa/
+          VITE_BASE_PATH: /NeuroPulse/
         run: npm run build
 
       - name: Configure Pages

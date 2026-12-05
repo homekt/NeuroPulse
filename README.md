@@ -1,6 +1,6 @@
 # 視覺與大腦認知訓練工具 PWA（v2.1）
 
-**線上分享體驗網址（GitHub Pages）：** https://homekt.github.io/cognitive-trainer-pwa/
+**線上分享體驗網址（GitHub Pages）：** https://homekt.github.io/NeuroPulse/
 
 一款「離線優先（Local-First）、零後端伺服器（Zero-Backend）」的漸進式網頁應用程式（PWA），整合九大經典視覺與大腦認知訓練範式，支援桌面與手機瀏覽器安裝為獨立應用，所有成績與設定 100% 儲存於本機 IndexedDB。
 
