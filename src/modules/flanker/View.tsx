@@ -7,10 +7,12 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FrameClock } from '../../core/clock';
+import { DemoScheduler, FLANKER_DEMO_TRIALS } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { InputDevice, SessionPhase, SessionRecord, TrialRecord } from '../../core/types';
 import { db } from '../../storage/db';
+import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
 import { PauseOverlay } from '../../ui/PauseOverlay';
 import { SessionControlBar } from '../../ui/SessionControlBar';
@@ -46,6 +48,13 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
   const [lastSummary, setLastSummary] = useState<SessionRecord | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
 
+  const [demoState, setDemoState] = useState<'idle' | 'playing' | 'done'>('idle');
+  const [demoCaption, setDemoCaption] = useState('');
+  const [demoStepLabel, setDemoStepLabel] = useState('');
+  const [demoStim, setDemoStim] = useState<FlankerStimulus | null>(null);
+  const [demoStage, setDemoStage] = useState<'FIXATION' | 'STIMULUS' | 'FEEDBACK'>('FIXATION');
+  const [demoPressedDir, setDemoPressedDir] = useState<FlankerDirection | null>(null);
+
   const smRef = useRef<SessionStateMachine | null>(null);
   const clockRef = useRef<FrameClock | null>(null);
   const inputRef = useRef<InputTracker | null>(null);
@@ -57,6 +66,9 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
   const timerRef = useRef<number | null>(null);
   const rafFlashRef = useRef<number | null>(null);
   const startedAtRef = useRef('');
+  const demoSchedulerRef = useRef<DemoScheduler | null>(null);
+  const demoStateRef = useRef<'idle' | 'playing' | 'done'>('idle');
+  demoStateRef.current = demoState;
 
   const clearTimers = useCallback(() => {
     if (timerRef.current !== null) {
@@ -74,9 +86,11 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
     const sm = new SessionStateMachine();
     const clock = new FrameClock();
     const input = new InputTracker();
+    const demoScheduler = new DemoScheduler();
     smRef.current = sm;
     clockRef.current = clock;
     inputRef.current = input;
+    demoSchedulerRef.current = demoScheduler;
 
     const unsub = sm.subscribe((p) => {
       setPhase(p);
@@ -85,6 +99,7 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
 
     return () => {
       unsub();
+      demoScheduler.cancelAll();
       clearTimers();
       clock.stopMonitoring();
       sm.dispose();
@@ -213,7 +228,18 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
     }
   }, [clearTimers, runTrial]);
 
+  const stopDemo = useCallback(() => {
+    demoSchedulerRef.current?.cancelAll();
+    setDemoState('idle');
+    setDemoCaption('');
+    setDemoStepLabel('');
+    setDemoStim(null);
+    setDemoStage('FIXATION');
+    setDemoPressedDir(null);
+  }, []);
+
   const handleAbandon = useCallback(() => {
+    stopDemo();
     clearTimers();
     clockRef.current?.stopMonitoring();
     smRef.current?.reset();
@@ -223,12 +249,68 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
     setTrialIdx(0);
     setStage('IDLE');
     setLastSummary(null);
-  }, [clearTimers]);
+  }, [clearTimers, stopDemo]);
 
   const handleReturnHomeSafe = useCallback(() => {
     handleAbandon();
     onReturnHome();
   }, [handleAbandon, onReturnHome]);
+
+  const startDemo = useCallback(() => {
+    const scheduler = demoSchedulerRef.current;
+    if (!scheduler) return;
+    clearTimers();
+    clockRef.current?.stopMonitoring();
+    smRef.current?.reset();
+    setLastSummary(null);
+
+    const token = scheduler.beginRun();
+    const total = FLANKER_DEMO_TRIALS.length;
+    setDemoState('playing');
+    setDemoStim(null);
+    setDemoStage('FIXATION');
+    setDemoPressedDir(null);
+    setDemoStepLabel(`1 / ${total}`);
+    setDemoCaption('規則：忽略兩側干擾箭頭，只依「正中央箭頭」方向作答（正式測驗僅閃現 200ms）。');
+
+    const trialDuration = 1750;
+    FLANKER_DEMO_TRIALS.forEach((stim, idx) => {
+      const base = idx * trialDuration;
+      const dirLabel = stim.expectedDirection === 'left' ? '← 向左' : '向右 →';
+
+      scheduler.schedule(token, base, () => {
+        setDemoStim(stim);
+        setDemoStage('FIXATION');
+        setDemoPressedDir(null);
+        setDemoStepLabel(`${idx + 1} / ${total}`);
+        setDemoCaption(`第 ${idx + 1} 題：注視中央「+」準備`);
+      });
+
+      scheduler.schedule(token, base + 300, () => {
+        setDemoStage('STIMULUS');
+        if (stim.condition === 'incongruent') {
+          setDemoCaption(
+            `干擾試次「${stim.stimulus}」：兩側相反箭頭是干擾，只看橙色正中央箭頭 → 應選「${dirLabel}」`,
+          );
+        } else if (stim.condition === 'neutral') {
+          setDemoCaption(`中性試次「${stim.stimulus}」：中央箭頭指向 → 應選「${dirLabel}」`);
+        } else {
+          setDemoCaption(`一致試次「${stim.stimulus}」：中央與兩側同向 → 應選「${dirLabel}」`);
+        }
+      });
+
+      scheduler.schedule(token, base + 1050, () => {
+        setDemoStage('FEEDBACK');
+        setDemoPressedDir(stim.expectedDirection);
+      });
+    });
+
+    scheduler.schedule(token, total * trialDuration, () => {
+      setDemoPressedDir(null);
+      setDemoState('done');
+      setDemoCaption('示範完成！正式測驗共 60 題，每題刺激幀鎖定閃現 200ms。');
+    });
+  }, [clearTimers]);
 
   const submitDirection = useCallback(
     (dir: FlankerDirection, device: InputDevice) => {
@@ -265,6 +347,11 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.code === 'Escape') {
+        if (demoStateRef.current !== 'idle') {
+          e.preventDefault();
+          stopDemo();
+          return;
+        }
         const cur = smRef.current?.getPhase();
         if (cur === 'RUNNING' || cur === 'PAUSED') {
           e.preventDefault();
@@ -283,9 +370,10 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handlePauseToggle, submitDirection]);
+  }, [handlePauseToggle, stopDemo, submitDirection]);
 
   const handleStart = async (e: React.PointerEvent<HTMLButtonElement>): Promise<void> => {
+    stopDemo();
     const sm = smRef.current;
     const clock = clockRef.current;
     const input = inputRef.current;
@@ -320,6 +408,9 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
         onAbandon={handleAbandon}
+        onStartDemo={startDemo}
+        isDemo={demoState !== 'idle'}
+        onStopDemo={stopDemo}
         statusItems={[
           { label: '進度', value: `${trialIdx + 1} / ${stimuli.length}`, tone: 'primary' },
           { label: '閃現', value: '200ms', tone: 'neutral' },
@@ -337,6 +428,15 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
         }
       />
 
+      <AutoDemoBanner
+        visible={demoState !== 'idle'}
+        isFinished={demoState === 'done'}
+        caption={demoCaption}
+        stepLabel={demoStepLabel}
+        onReplay={startDemo}
+        onStop={stopDemo}
+      />
+
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-5">
         <PauseOverlay
           visible={phase === 'PAUSED'}
@@ -348,13 +448,14 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
 
         {phase !== 'PAUSED' && phase !== 'SUMMARY' && (
           <>
-            <div className="h-56 rounded-2xl border border-[#c4c6cf]/60 bg-[#f7f9fc] flex items-center justify-center select-none">
-              {phase !== 'RUNNING' && (
+            <div className="h-56 rounded-2xl border border-[#c4c6cf]/60 bg-[#f7f9fc] flex flex-col items-center justify-center gap-3 select-none">
+              {phase !== 'RUNNING' && demoState === 'idle' && (
                 <p className="text-[#43474e] text-sm px-4 text-center">
                   僅依「中央箭頭方向」作答（← / → 鍵、F / J 鍵或下方左右按鈕），刺激閃現 200ms
                 </p>
               )}
-              {phase === 'RUNNING' && stage === 'FIXATION' && (
+              {((phase === 'RUNNING' && stage === 'FIXATION') ||
+                (demoState !== 'idle' && demoStage === 'FIXATION')) && (
                 <span className="text-4xl font-bold text-[#74777f]">+</span>
               )}
               {phase === 'RUNNING' && stage === 'STIMULUS' && currentStim && (
@@ -364,6 +465,22 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
               )}
               {phase === 'RUNNING' && (stage === 'BLANK' || stage === 'ITI') && (
                 <span className="text-sm text-[#74777f]">請作答...</span>
+              )}
+              {demoState !== 'idle' && demoStage !== 'FIXATION' && demoStim && (
+                <>
+                  <div className="text-5xl sm:text-6xl font-mono font-black tracking-widest flex items-center">
+                    <span className="text-[#74777f]">{demoStim.stimulus.slice(0, 2)}</span>
+                    <span className="text-[#ea580c] dark:text-[#fbbf24] underline decoration-2 underline-offset-8 px-1">
+                      {demoStim.stimulus[2]}
+                    </span>
+                    <span className="text-[#74777f]">{demoStim.stimulus.slice(3)}</span>
+                  </div>
+                  {demoStage === 'FEEDBACK' && (
+                    <span className="px-3 py-1 rounded-full bg-[#c5ebdd] text-[#002019] text-xs font-bold">
+                      ✓ 正確判定中央方向
+                    </span>
+                  )}
+                </>
               )}
             </div>
 
@@ -375,9 +492,15 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
                   e.preventDefault();
                   submitDirection('left', classifyPointerEvent(e));
                 }}
-                className="btn-tactile min-h-16 rounded-xl bg-[#f2f4f7] hover:bg-[#e6e8eb] border border-[#c4c6cf] font-bold text-xl text-brand-primary disabled:opacity-40"
+                className={`btn-tactile min-h-16 rounded-xl border font-bold text-xl disabled:opacity-40 ${
+                  demoState !== 'idle' && demoPressedDir === 'left'
+                    ? '!opacity-100 bg-brand-secondary text-white border-brand-secondary ring-4 ring-[#c5ebdd]'
+                    : 'bg-[#f2f4f7] hover:bg-[#e6e8eb] border-[#c4c6cf] text-brand-primary'
+                }`}
               >
-                ← 向左 (← / F)
+                {demoState !== 'idle' && demoPressedDir === 'left'
+                  ? '✓ ← 向左 (← / F)'
+                  : '← 向左 (← / F)'}
               </button>
               <button
                 type="button"
@@ -386,9 +509,15 @@ export const FlankerView: React.FC<FlankerViewProps> = ({
                   e.preventDefault();
                   submitDirection('right', classifyPointerEvent(e));
                 }}
-                className="btn-tactile min-h-16 rounded-xl bg-[#f2f4f7] hover:bg-[#e6e8eb] border border-[#c4c6cf] font-bold text-xl text-brand-primary disabled:opacity-40"
+                className={`btn-tactile min-h-16 rounded-xl border font-bold text-xl disabled:opacity-40 ${
+                  demoState !== 'idle' && demoPressedDir === 'right'
+                    ? '!opacity-100 bg-brand-secondary text-white border-brand-secondary ring-4 ring-[#c5ebdd]'
+                    : 'bg-[#f2f4f7] hover:bg-[#e6e8eb] border-[#c4c6cf] text-brand-primary'
+                }`}
               >
-                向右 → (→ / J)
+                {demoState !== 'idle' && demoPressedDir === 'right'
+                  ? '✓ 向右 → (→ / J)'
+                  : '向右 → (→ / J)'}
               </button>
             </div>
           </>

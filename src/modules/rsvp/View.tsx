@@ -7,10 +7,12 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FrameClock } from '../../core/clock';
+import { DemoScheduler } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { SessionPhase, SessionRecord, TrialRecord } from '../../core/types';
 import { db } from '../../storage/db';
+import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
 import { PauseOverlay } from '../../ui/PauseOverlay';
 import { SessionControlBar } from '../../ui/SessionControlBar';
@@ -48,6 +50,13 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
   const [lastSummary, setLastSummary] = useState<SessionRecord | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
 
+  const [demoState, setDemoState] = useState<'idle' | 'playing' | 'done'>('idle');
+  const [demoCaption, setDemoCaption] = useState('');
+  const [demoStepLabel, setDemoStepLabel] = useState('');
+  const [demoTokens, setDemoTokens] = useState<RsvpToken[]>([]);
+  const [demoTokenIdx, setDemoTokenIdx] = useState(0);
+  const [demoQuizStage, setDemoQuizStage] = useState<'reading' | 'quiz' | 'answered'>('reading');
+
   const smRef = useRef<SessionStateMachine | null>(null);
   const clockRef = useRef<FrameClock | null>(null);
   const inputRef = useRef<InputTracker | null>(null);
@@ -57,6 +66,9 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
   const tokenIdxRef = useRef(0);
   const inQuizRef = useRef(false);
   const wpmRef = useRef(wpm);
+  const demoSchedulerRef = useRef<DemoScheduler | null>(null);
+  const demoStateRef = useRef<'idle' | 'playing' | 'done'>('idle');
+  demoStateRef.current = demoState;
 
   wpmRef.current = wpm;
   inQuizRef.current = inQuiz;
@@ -77,9 +89,11 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
     const sm = new SessionStateMachine();
     const clock = new FrameClock();
     const input = new InputTracker();
+    const demoScheduler = new DemoScheduler();
     smRef.current = sm;
     clockRef.current = clock;
     inputRef.current = input;
+    demoSchedulerRef.current = demoScheduler;
 
     const unsub = sm.subscribe((p) => {
       setPhase(p);
@@ -88,6 +102,7 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
 
     return () => {
       unsub();
+      demoScheduler.cancelAll();
       clearTimer();
       clock.stopMonitoring();
       sm.dispose();
@@ -189,7 +204,18 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
     }
   }, [clearTimer, stepToken]);
 
+  const stopDemo = useCallback(() => {
+    demoSchedulerRef.current?.cancelAll();
+    setDemoState('idle');
+    setDemoCaption('');
+    setDemoStepLabel('');
+    setDemoTokens([]);
+    setDemoTokenIdx(0);
+    setDemoQuizStage('reading');
+  }, []);
+
   const handleAbandon = useCallback(() => {
+    stopDemo();
     clearTimer();
     clockRef.current?.stopMonitoring();
     smRef.current?.reset();
@@ -200,16 +226,74 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
     setInQuiz(false);
     setQuizAnswers({});
     setLastSummary(null);
-  }, [clearTimer]);
+  }, [clearTimer, stopDemo]);
 
   const handleReturnHomeSafe = useCallback(() => {
     handleAbandon();
     onReturnHome();
   }, [handleAbandon, onReturnHome]);
 
+  const startDemo = useCallback(() => {
+    const scheduler = demoSchedulerRef.current;
+    if (!scheduler) return;
+    const rawText = sourceMode === 'builtin' ? activePassage.text : customText;
+    const allTokens = tokenizeRsvpText(rawText);
+    const slice = allTokens.slice(0, 16);
+    if (slice.length === 0) return;
+
+    clearTimer();
+    clockRef.current?.stopMonitoring();
+    smRef.current?.reset();
+    setLastSummary(null);
+
+    const token = scheduler.beginRun();
+    const demoWpm = Math.min(Math.max(wpmRef.current, 220), 300);
+
+    setDemoState('playing');
+    setDemoTokens(slice);
+    setDemoTokenIdx(0);
+    setDemoQuizStage('reading');
+    setDemoStepLabel(`1 / ${slice.length}`);
+    setDemoCaption(
+      `視線固定於中央「紅色 ORP 最佳辨識點」，詞彙將以 ${demoWpm} WPM 逐詞閃現（抑制默讀）`,
+    );
+
+    let elapsed = 0;
+    slice.forEach((tok, idx) => {
+      scheduler.schedule(token, elapsed, () => {
+        setDemoTokenIdx(idx);
+        setDemoStepLabel(`${idx + 1} / ${slice.length}`);
+      });
+      elapsed += computeTokenDurationMs(tok.text, demoWpm);
+    });
+
+    if (sourceMode === 'builtin' && activePassage.questions.length > 0) {
+      scheduler.schedule(token, elapsed + 200, () => {
+        setDemoQuizStage('quiz');
+        setDemoStepLabel('理解測驗');
+        setDemoCaption('閱讀結束後，內建短文會出現 3 題理解測驗以評估閱讀吸收率');
+      });
+      scheduler.schedule(token, elapsed + 1100, () => {
+        setDemoQuizStage('answered');
+        setDemoState('done');
+        setDemoCaption('示範完成！自由切換 150～1000 WPM 與內建雙語文章或自訂文本。');
+      });
+    } else {
+      scheduler.schedule(token, elapsed + 200, () => {
+        setDemoState('done');
+        setDemoCaption('示範完成！自由貼文模式不設題庫，結算正確率將標示為 N/A。');
+      });
+    }
+  }, [activePassage.questions.length, activePassage.text, clearTimer, customText, sourceMode]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.code === 'Escape') {
+        if (demoStateRef.current !== 'idle') {
+          e.preventDefault();
+          stopDemo();
+          return;
+        }
         const cur = smRef.current?.getPhase();
         if (cur === 'RUNNING' || cur === 'PAUSED') {
           e.preventDefault();
@@ -219,9 +303,10 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handlePauseToggle]);
+  }, [handlePauseToggle, stopDemo]);
 
   const handleStart = (e: React.PointerEvent<HTMLButtonElement>): void => {
+    stopDemo();
     const sm = smRef.current;
     const clock = clockRef.current;
     const input = inputRef.current;
@@ -283,6 +368,7 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
   };
 
   const currentToken = tokens[tokenIdx];
+  const currentDemoToken = demoTokens[demoTokenIdx];
 
   return (
     <section aria-label="RSVP 快速序列視覺閱讀" className="max-w-5xl mx-auto space-y-5">
@@ -293,6 +379,9 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
         onAbandon={handleAbandon}
+        onStartDemo={startDemo}
+        isDemo={demoState !== 'idle'}
+        onStopDemo={stopDemo}
         statusItems={[
           {
             label: '進度',
@@ -312,6 +401,15 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
         }
       />
 
+      <AutoDemoBanner
+        visible={demoState !== 'idle'}
+        isFinished={demoState === 'done'}
+        caption={demoCaption}
+        stepLabel={demoStepLabel}
+        onReplay={startDemo}
+        onStop={stopDemo}
+      />
+
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-5">
         <PauseOverlay
           visible={phase === 'PAUSED'}
@@ -321,7 +419,7 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
           onReturnHome={handleReturnHomeSafe}
         />
 
-        {(phase === 'IDLE' || phase === 'SUMMARY') && (
+        {(phase === 'IDLE' || phase === 'SUMMARY') && demoState === 'idle' && (
           <div className="space-y-4 bg-[#f7f9fc] p-4 rounded-2xl border border-[#c4c6cf]/60">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-2">
@@ -401,6 +499,50 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {demoState !== 'idle' && demoQuizStage === 'reading' && currentDemoToken && (
+          <div className="h-48 rounded-2xl border border-[#c4c6cf]/70 bg-[#f7f9fc] flex flex-col items-center justify-center px-4 select-none">
+            <div className="w-full max-w-md flex items-center text-3xl sm:text-4xl font-bold font-mono">
+              <span className="flex-1 text-right text-[#191c1e]">{currentDemoToken.left}</span>
+              <span className="text-[#ba1a1a] px-0.5 shrink-0">{currentDemoToken.orpChar}</span>
+              <span className="flex-1 text-left text-[#191c1e]">{currentDemoToken.right}</span>
+            </div>
+            <div className="mt-5 text-xs font-medium text-[#74777f] tabular-nums">
+              示範進度 {demoTokenIdx + 1} / {demoTokens.length} · 紅字為 ORP 對齊錨點
+            </div>
+          </div>
+        )}
+
+        {demoState !== 'idle' && demoQuizStage !== 'reading' && activePassage.questions[0] && (
+          <div className="space-y-3 bg-[#f7f9fc] p-5 rounded-2xl border border-[#c4c6cf]/60">
+            <h2 className="text-base font-bold text-brand-primary">理解測驗範例（第 1 題）</h2>
+            <div className="bg-white p-4 rounded-xl border border-[#c4c6cf]/60 space-y-2.5">
+              <p className="text-sm font-semibold text-[#191c1e]">
+                1. {activePassage.questions[0].prompt}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {activePassage.questions[0].options.map((opt, optIdx) => {
+                  const isAnswer =
+                    demoQuizStage === 'answered' &&
+                    optIdx === activePassage.questions[0]!.correctIndex;
+                  return (
+                    <div
+                      key={opt}
+                      className={`min-h-12 px-3.5 py-2.5 rounded-xl border text-left text-xs sm:text-sm flex items-center justify-between ${
+                        isAnswer
+                          ? 'bg-[#c5ebdd] text-[#002019] border-[#43655a] font-bold'
+                          : 'bg-[#f7f9fc] text-[#191c1e] border-[#c4c6cf]/70'
+                      }`}
+                    >
+                      <span>{opt}</span>
+                      {isAnswer && <span>✓ 正解</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
         )}
 

@@ -24,6 +24,9 @@ export interface SessionControlBarProps {
   readonly onAbandon?: () => void;
   readonly canPause?: boolean;
   readonly rightSlot?: React.ReactNode;
+  readonly onStartDemo?: () => void;
+  readonly isDemo?: boolean;
+  readonly onStopDemo?: () => void;
 }
 
 export const SessionControlBar: React.FC<SessionControlBarProps> = ({
@@ -36,6 +39,9 @@ export const SessionControlBar: React.FC<SessionControlBarProps> = ({
   onAbandon,
   canPause = true,
   rightSlot,
+  onStartDemo,
+  isDemo = false,
+  onStopDemo,
 }) => {
   const isActiveSession = phase === 'RUNNING' || phase === 'PAUSED' || phase === 'COUNTDOWN';
 
@@ -103,9 +109,45 @@ export const SessionControlBar: React.FC<SessionControlBarProps> = ({
           </div>
         )}
 
-        {/* Right: Idle Controls OR Active Pause + Abandon */}
+        {/* Right: Idle Controls OR Demo Controls OR Active Pause + Abandon */}
         <div className="flex flex-wrap items-center gap-2 ml-auto">
-          {!isActiveSession && rightSlot}
+          {!isActiveSession && isDemo && (
+            <>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#c5ebdd]/80 text-[#002019] text-xs font-bold">
+                <span aria-hidden="true" className="w-2 h-2 rounded-full bg-[#43655a] demo-pulse-dot" />
+                自動展示中（不計成績）
+              </span>
+              {onStopDemo && (
+                <button
+                  type="button"
+                  data-testid="btn-stop-demo-bar"
+                  onClick={onStopDemo}
+                  className="btn-tactile min-h-12 px-4 rounded-xl bg-white hover:bg-[#f2f4f7] border border-[#c4c6cf] text-[#191c1e] text-xs sm:text-sm font-semibold"
+                >
+                  停止展示
+                </button>
+              )}
+            </>
+          )}
+
+          {!isActiveSession && !isDemo && (
+            <>
+              {onStartDemo && (
+                <button
+                  type="button"
+                  data-testid="btn-auto-demo"
+                  onClick={onStartDemo}
+                  className="btn-tactile min-h-12 px-3.5 rounded-xl bg-[#eef7f4] hover:bg-[#c5ebdd]/80 border border-[#43655a]/45 text-[#002019] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4 shrink-0">
+                    <path d="M6.5 4.5L15.5 10L6.5 15.5V4.5Z" />
+                  </svg>
+                  <span>自動展示</span>
+                </button>
+              )}
+              {rightSlot}
+            </>
+          )}
 
           {isActiveSession && (
             <>

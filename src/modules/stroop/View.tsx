@@ -7,10 +7,12 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FrameClock } from '../../core/clock';
+import { DemoScheduler, STROOP_DEMO_TRIALS } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { InputDevice, SessionPhase, SessionRecord, TrialRecord } from '../../core/types';
 import { db } from '../../storage/db';
+import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
 import { PauseOverlay } from '../../ui/PauseOverlay';
 import { SessionControlBar } from '../../ui/SessionControlBar';
@@ -60,6 +62,14 @@ export const StroopView: React.FC<StroopViewProps> = ({
   const [lastSummary, setLastSummary] = useState<SessionRecord | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
 
+  const [demoState, setDemoState] = useState<'idle' | 'playing' | 'done'>('idle');
+  const [demoCaption, setDemoCaption] = useState('');
+  const [demoStepLabel, setDemoStepLabel] = useState('');
+  const [demoStim, setDemoStim] = useState<StroopStimulus | null>(null);
+  const [demoShowFixation, setDemoShowFixation] = useState(true);
+  const [demoPressedColor, setDemoPressedColor] = useState<StroopColor | null>(null);
+  const [demoFeedback, setDemoFeedback] = useState('');
+
   const smRef = useRef<SessionStateMachine | null>(null);
   const clockRef = useRef<FrameClock | null>(null);
   const inputRef = useRef<InputTracker | null>(null);
@@ -70,6 +80,9 @@ export const StroopView: React.FC<StroopViewProps> = ({
   const awaitingResponseRef = useRef(false);
   const timeoutRef = useRef<number | null>(null);
   const startedAtRef = useRef('');
+  const demoSchedulerRef = useRef<DemoScheduler | null>(null);
+  const demoStateRef = useRef<'idle' | 'playing' | 'done'>('idle');
+  demoStateRef.current = demoState;
 
   const clearTimers = useCallback(() => {
     if (timeoutRef.current !== null) {
@@ -83,9 +96,11 @@ export const StroopView: React.FC<StroopViewProps> = ({
     const sm = new SessionStateMachine();
     const clock = new FrameClock();
     const input = new InputTracker();
+    const demoScheduler = new DemoScheduler();
     smRef.current = sm;
     clockRef.current = clock;
     inputRef.current = input;
+    demoSchedulerRef.current = demoScheduler;
 
     const unsub = sm.subscribe((p) => {
       setPhase(p);
@@ -94,6 +109,7 @@ export const StroopView: React.FC<StroopViewProps> = ({
 
     return () => {
       unsub();
+      demoScheduler.cancelAll();
       clearTimers();
       clock.stopMonitoring();
       sm.dispose();
@@ -206,7 +222,19 @@ export const StroopView: React.FC<StroopViewProps> = ({
     }
   }, [clearTimers, presentNextTrial]);
 
+  const stopDemo = useCallback(() => {
+    demoSchedulerRef.current?.cancelAll();
+    setDemoState('idle');
+    setDemoCaption('');
+    setDemoStepLabel('');
+    setDemoStim(null);
+    setDemoShowFixation(true);
+    setDemoPressedColor(null);
+    setDemoFeedback('');
+  }, []);
+
   const handleAbandon = useCallback(() => {
+    stopDemo();
     clearTimers();
     clockRef.current?.stopMonitoring();
     smRef.current?.reset();
@@ -216,12 +244,74 @@ export const StroopView: React.FC<StroopViewProps> = ({
     setTrialIdx(0);
     setShowFixation(true);
     setLastSummary(null);
-  }, [clearTimers]);
+  }, [clearTimers, stopDemo]);
 
   const handleReturnHomeSafe = useCallback(() => {
     handleAbandon();
     onReturnHome();
   }, [handleAbandon, onReturnHome]);
+
+  const startDemo = useCallback(() => {
+    const scheduler = demoSchedulerRef.current;
+    if (!scheduler) return;
+    clearTimers();
+    clockRef.current?.stopMonitoring();
+    smRef.current?.reset();
+    setLastSummary(null);
+
+    const token = scheduler.beginRun();
+    const total = STROOP_DEMO_TRIALS.length;
+    setDemoState('playing');
+    setDemoStim(null);
+    setDemoShowFixation(true);
+    setDemoPressedColor(null);
+    setDemoFeedback('');
+    setDemoStepLabel(`1 / ${total}`);
+    setDemoCaption('規則：忽略文字語義，只依「字體墨水顏色」作答！');
+
+    const trialDuration = 1900;
+    STROOP_DEMO_TRIALS.forEach((stim, idx) => {
+      const base = idx * trialDuration;
+      const meta = STROOP_COLOR_META[stim.inkColor];
+
+      scheduler.schedule(token, base, () => {
+        setDemoShowFixation(true);
+        setDemoStim(stim);
+        setDemoPressedColor(null);
+        setDemoFeedback('');
+        setDemoStepLabel(`${idx + 1} / ${total}`);
+        setDemoCaption(`第 ${idx + 1} 題：注視中央「+」準備`);
+      });
+
+      scheduler.schedule(token, base + 320, () => {
+        setDemoShowFixation(false);
+        if (stim.condition === 'incongruent') {
+          setDemoCaption(
+            `文字寫「${stim.wordText}」，但墨水是「${meta.label}」→ 忽略字義，點選「${meta.label} (${meta.keyHint})」！`,
+          );
+        } else if (stim.condition === 'neutral') {
+          setDemoCaption(
+            `中性字元「${stim.wordText}」，墨水是「${meta.label}」→ 點選「${meta.label} (${meta.keyHint})」`,
+          );
+        } else {
+          setDemoCaption(
+            `一致試次：文字與墨水皆為「${meta.label}」→ 點選「${meta.label} (${meta.keyHint})」`,
+          );
+        }
+      });
+
+      scheduler.schedule(token, base + 1150, () => {
+        setDemoPressedColor(stim.inkColor);
+        setDemoFeedback(`✓ 命中墨水顏色「${meta.label}」`);
+      });
+    });
+
+    scheduler.schedule(token, total * trialDuration, () => {
+      setDemoPressedColor(null);
+      setDemoState('done');
+      setDemoCaption('示範完成！正式測驗共 48 題，過濾逾時與極速搶答後計算 Stroop 干擾效應。');
+    });
+  }, [clearTimers]);
 
   const submitAnswer = useCallback(
     (color: StroopColor, device: InputDevice) => {
@@ -258,6 +348,11 @@ export const StroopView: React.FC<StroopViewProps> = ({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.code === 'Escape') {
+        if (demoStateRef.current !== 'idle') {
+          e.preventDefault();
+          stopDemo();
+          return;
+        }
         const cur = smRef.current?.getPhase();
         if (cur === 'RUNNING' || cur === 'PAUSED') {
           e.preventDefault();
@@ -274,9 +369,10 @@ export const StroopView: React.FC<StroopViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handlePauseToggle, submitAnswer]);
+  }, [handlePauseToggle, stopDemo, submitAnswer]);
 
   const handleStart = (e: React.PointerEvent<HTMLButtonElement>): void => {
+    stopDemo();
     const sm = smRef.current;
     const clock = clockRef.current;
     const input = inputRef.current;
@@ -310,6 +406,9 @@ export const StroopView: React.FC<StroopViewProps> = ({
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
         onAbandon={handleAbandon}
+        onStartDemo={startDemo}
+        isDemo={demoState !== 'idle'}
+        onStopDemo={stopDemo}
         statusItems={[
           { label: '進度', value: `${trialIdx + 1} / ${stimuli.length}`, tone: 'primary' },
           { label: '反應窗', value: '2.5s', tone: 'neutral' },
@@ -325,6 +424,15 @@ export const StroopView: React.FC<StroopViewProps> = ({
         }
       />
 
+      <AutoDemoBanner
+        visible={demoState !== 'idle'}
+        isFinished={demoState === 'done'}
+        caption={demoCaption}
+        stepLabel={demoStepLabel}
+        onReplay={startDemo}
+        onStop={stopDemo}
+      />
+
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-5">
         <PauseOverlay
           visible={phase === 'PAUSED'}
@@ -336,13 +444,14 @@ export const StroopView: React.FC<StroopViewProps> = ({
 
         {phase !== 'PAUSED' && phase !== 'SUMMARY' && (
           <>
-            <div className="h-56 rounded-2xl border border-[#c4c6cf]/60 bg-[#f7f9fc] flex items-center justify-center select-none">
-              {phase !== 'RUNNING' && (
+            <div className="h-56 rounded-2xl border border-[#c4c6cf]/60 bg-[#f7f9fc] flex flex-col items-center justify-center gap-3 select-none">
+              {phase !== 'RUNNING' && demoState === 'idle' && (
                 <p className="text-[#43474e] text-sm px-4 text-center">
                   忽略文字語義，依「字體墨水顏色」作答（鍵盤 R/G/B/Y 或 1~4，或下方四色按鈕）
                 </p>
               )}
-              {phase === 'RUNNING' && showFixation && (
+              {((phase === 'RUNNING' && showFixation) ||
+                (demoState !== 'idle' && demoShowFixation)) && (
                 <span className="text-4xl font-bold text-[#74777f]">+</span>
               )}
               {phase === 'RUNNING' && !showFixation && currentStim && (
@@ -352,11 +461,26 @@ export const StroopView: React.FC<StroopViewProps> = ({
                   {currentStim.wordText}
                 </span>
               )}
+              {demoState !== 'idle' && !demoShowFixation && demoStim && (
+                <>
+                  <span
+                    className={`text-5xl sm:text-6xl font-black tracking-wider ${INK_TEXT_CLASS[demoStim.inkColor]}`}
+                  >
+                    {demoStim.wordText}
+                  </span>
+                  {demoFeedback && (
+                    <span className="px-3 py-1 rounded-full bg-[#c5ebdd] text-[#002019] text-xs font-bold">
+                      {demoFeedback}
+                    </span>
+                  )}
+                </>
+              )}
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {(['red', 'green', 'blue', 'yellow'] as const).map((color) => {
                 const meta = STROOP_COLOR_META[color];
+                const isDemoPressed = demoState !== 'idle' && demoPressedColor === color;
                 return (
                   <button
                     key={color}
@@ -366,9 +490,13 @@ export const StroopView: React.FC<StroopViewProps> = ({
                       e.preventDefault();
                       submitAnswer(color, classifyPointerEvent(e));
                     }}
-                    className={`btn-tactile min-h-14 rounded-xl font-bold text-base shadow-xs disabled:opacity-40 ${meta.bgClass}`}
+                    className={`btn-tactile min-h-14 rounded-xl font-bold text-base shadow-xs disabled:opacity-40 ${meta.bgClass} ${
+                      isDemoPressed
+                        ? '!opacity-100 ring-4 ring-[#022448] dark:ring-[#93c5fd] scale-105'
+                        : ''
+                    }`}
                   >
-                    {meta.label} ({meta.keyHint})
+                    {isDemoPressed ? `✓ ${meta.label} (${meta.keyHint})` : `${meta.label} (${meta.keyHint})`}
                   </button>
                 );
               })}

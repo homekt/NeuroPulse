@@ -7,10 +7,12 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FrameClock } from '../../core/clock';
+import { DemoScheduler } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { SessionPhase, SessionRecord } from '../../core/types';
 import { db } from '../../storage/db';
+import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
 import { OrientationGuard } from '../../ui/OrientationGuard';
 import { PauseOverlay } from '../../ui/PauseOverlay';
@@ -129,33 +131,57 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
   const [wrongFlashNum, setWrongFlashNum] = useState<number | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
 
+  const [demoState, setDemoState] = useState<'idle' | 'playing' | 'done'>('idle');
+  const [demoCaption, setDemoCaption] = useState('');
+  const [demoStepLabel, setDemoStepLabel] = useState('');
+  const [demoTargetNum, setDemoTargetNum] = useState<number | null>(null);
+  const [demoCompletedUpTo, setDemoCompletedUpTo] = useState(0);
+
   const smRef = useRef<SessionStateMachine | null>(null);
   const clockRef = useRef<FrameClock | null>(null);
   const inputRef = useRef<InputTracker | null>(null);
   const trackerRef = useRef<SchulteSessionTracker | null>(null);
   const startedAtRef = useRef<string>('');
   const startRafRef = useRef<number | null>(null);
+  const demoSchedulerRef = useRef<DemoScheduler | null>(null);
+  const demoStateRef = useRef<'idle' | 'playing' | 'done'>('idle');
+  demoStateRef.current = demoState;
 
   const parsed = useMemo(() => parseVariant(variant), [variant]);
   const totalCount = parsed.mode === 'grid' ? parsed.size * parsed.size : parsed.count;
 
-  const selectVariant = useCallback((next: SchulteVariant) => {
-    setVariant(next);
-    const p = parseVariant(next);
-    if (p.mode === 'grid') {
-      setGridNumbers(generateGridBoard(p.size));
-    } else {
-      setVoronoiBoard(generateVoronoiBoard(p.shape, p.count, 250));
-    }
+  const stopDemo = useCallback(() => {
+    demoSchedulerRef.current?.cancelAll();
+    setDemoState('idle');
+    setDemoCaption('');
+    setDemoStepLabel('');
+    setDemoTargetNum(null);
+    setDemoCompletedUpTo(0);
   }, []);
+
+  const selectVariant = useCallback(
+    (next: SchulteVariant) => {
+      stopDemo();
+      setVariant(next);
+      const p = parseVariant(next);
+      if (p.mode === 'grid') {
+        setGridNumbers(generateGridBoard(p.size));
+      } else {
+        setVoronoiBoard(generateVoronoiBoard(p.shape, p.count, 250));
+      }
+    },
+    [stopDemo],
+  );
 
   useEffect(() => {
     const sm = new SessionStateMachine();
     const clock = new FrameClock();
     const input = new InputTracker();
+    const demoScheduler = new DemoScheduler();
     smRef.current = sm;
     clockRef.current = clock;
     inputRef.current = input;
+    demoSchedulerRef.current = demoScheduler;
 
     const unsub = sm.subscribe((p) => {
       setPhase(p);
@@ -164,6 +190,7 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
 
     return () => {
       unsub();
+      demoScheduler.cancelAll();
       if (startRafRef.current !== null) clock.cancelFrame(startRafRef.current);
       clock.stopMonitoring();
       sm.dispose();
@@ -196,6 +223,7 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
   }, []);
 
   const handleAbandon = useCallback(() => {
+    stopDemo();
     const sm = smRef.current;
     const clock = clockRef.current;
     if (startRafRef.current !== null && clock) {
@@ -209,16 +237,61 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
     setErrorCount(0);
     setElapsedMs(0);
     setLastSummary(null);
-  }, []);
+  }, [stopDemo]);
 
   const handleReturnHomeSafe = useCallback(() => {
     handleAbandon();
     onReturnHome();
   }, [handleAbandon, onReturnHome]);
 
+  const startDemo = useCallback(() => {
+    const scheduler = demoSchedulerRef.current;
+    if (!scheduler) return;
+    if (startRafRef.current !== null && clockRef.current) {
+      clockRef.current.cancelFrame(startRafRef.current);
+      startRafRef.current = null;
+    }
+    clockRef.current?.stopMonitoring();
+    smRef.current?.reset();
+    setLastSummary(null);
+
+    const token = scheduler.beginRun();
+    const steps = Math.min(totalCount, 9);
+    setDemoState('playing');
+    setDemoCompletedUpTo(0);
+    setDemoTargetNum(1);
+    setDemoStepLabel(`1 / ${steps}`);
+    setDemoCaption(
+      `視線注視盤面中央，用餘光依序尋找並點擊數字 1 至 ${steps}（示範共 ${steps} 步）`,
+    );
+
+    for (let num = 1; num <= steps; num++) {
+      scheduler.schedule(token, (num - 1) * 550 + 250, () => {
+        setDemoTargetNum(num);
+        setDemoStepLabel(`${num} / ${steps}`);
+        setDemoCaption(`依序尋找並點擊數字 ${num}（目前進度 ${num}/${steps}）`);
+      });
+      scheduler.schedule(token, num * 550, () => {
+        setDemoCompletedUpTo(num);
+        if (num === steps) {
+          setDemoTargetNum(null);
+          setDemoState('done');
+          setDemoCaption(
+            `示範完成！正式測驗需維持中央餘光搜尋，依序點擊數字 1 至 ${totalCount}。`,
+          );
+        }
+      });
+    }
+  }, [totalCount]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.code === 'Escape') {
+        if (demoStateRef.current !== 'idle') {
+          e.preventDefault();
+          stopDemo();
+          return;
+        }
         const cur = smRef.current?.getPhase();
         if (cur === 'RUNNING' || cur === 'PAUSED') {
           e.preventDefault();
@@ -228,9 +301,10 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handlePauseToggle]);
+  }, [handlePauseToggle, stopDemo]);
 
   const startSession = (e: React.PointerEvent<HTMLButtonElement>): void => {
+    stopDemo();
     const sm = smRef.current;
     const clock = clockRef.current;
     const input = inputRef.current;
@@ -353,6 +427,9 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
         onAbandon={handleAbandon}
+        onStartDemo={startDemo}
+        isDemo={demoState !== 'idle'}
+        onStopDemo={stopDemo}
         statusItems={[
           {
             label: '目標',
@@ -404,6 +481,15 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
             </button>
           </div>
         }
+      />
+
+      <AutoDemoBanner
+        visible={demoState !== 'idle'}
+        isFinished={demoState === 'done'}
+        caption={demoCaption}
+        stepLabel={demoStepLabel}
+        onReplay={startDemo}
+        onStop={stopDemo}
       />
 
       {/* Stimulus Stage Card */}
@@ -509,11 +595,14 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
             <div
               className={`grid ${GRID_COLS_CLASS[parsed.size] ?? 'grid-cols-5'} gap-2 sm:gap-2.5 max-w-lg mx-auto select-none`}
             >
-              {(phase === 'IDLE'
+              {(phase === 'IDLE' && demoState === 'idle'
                 ? Array.from({ length: parsed.size * parsed.size }, (_, i) => i + 1)
                 : gridNumbers
               ).map((num, idx) => {
-                const isDone = phase === 'RUNNING' && num < nextExpected;
+                const isDone =
+                  (phase === 'RUNNING' && num < nextExpected) ||
+                  (demoState !== 'idle' && num <= demoCompletedUpTo);
+                const isDemoTarget = demoState !== 'idle' && demoTargetNum === num;
                 const isWrong = wrongFlashNum === num;
                 const isCenterAnchor =
                   centerNum !== -1 && idx === Math.floor((parsed.size * parsed.size) / 2);
@@ -529,11 +618,13 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
                     className={`btn-tactile aspect-square min-h-12 rounded-xl border font-bold tabular-nums text-base sm:text-xl flex items-center justify-center ${
                       isWrong
                         ? 'animate-cell-error bg-[#ba1a1a] text-white border-[#ba1a1a]'
-                        : isDone
-                          ? 'bg-[#f2f4f7] text-[#94a3b8] border-[#e0e3e6]'
-                          : isCenterAnchor
-                            ? 'bg-[#ffdcbd]/45 hover:bg-[#ffdcbd]/70 text-brand-primary border-[#fcb973]'
-                            : 'bg-[#f7f9fc] hover:bg-[#eceef1] text-[#191c1e] border-[#c4c6cf]/70'
+                        : isDemoTarget
+                          ? 'ring-4 ring-[#fcb973] bg-[#fdba74] text-[#191c1e] border-[#ea580c] scale-105'
+                          : isDone
+                            ? 'bg-[#f2f4f7] text-[#94a3b8] border-[#e0e3e6]'
+                            : isCenterAnchor
+                              ? 'bg-[#ffdcbd]/45 hover:bg-[#ffdcbd]/70 text-brand-primary border-[#fcb973]'
+                              : 'bg-[#f7f9fc] hover:bg-[#eceef1] text-[#191c1e] border-[#c4c6cf]/70'
                     }`}
                   >
                     {num}
@@ -568,22 +659,28 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
                 const pointsAttr = cell.polygon
                   .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
                   .join(' ');
-                const isDone = phase === 'RUNNING' && cell.number < nextExpected;
+                const isDone =
+                  (phase === 'RUNNING' && cell.number < nextExpected) ||
+                  (demoState !== 'idle' && cell.number <= demoCompletedUpTo);
+                const isDemoTarget = demoState !== 'idle' && demoTargetNum === cell.number;
                 const isWrong = phase === 'RUNNING' && wrongFlashNum === cell.number;
-                const polyClass = isWrong
-                  ? ''
-                  : cell.isAnchor
+                const polyClass =
+                  isWrong || isDemoTarget
                     ? ''
-                    : isDone
-                      ? 'voronoi-cell-done'
-                      : 'voronoi-cell-default';
+                    : cell.isAnchor && !isDone
+                      ? ''
+                      : isDone
+                        ? 'voronoi-cell-done'
+                        : 'voronoi-cell-default';
                 const fill = isWrong
                   ? '#BA1A1A'
-                  : cell.isAnchor
+                  : isDemoTarget
                     ? '#FDBA74'
                     : isDone
                       ? '#E6E8EB'
-                      : '#FFFFFF';
+                      : cell.isAnchor
+                        ? '#FDBA74'
+                        : '#FFFFFF';
                 return (
                   <g
                     key={cell.number}
@@ -599,8 +696,8 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
                       points={pointsAttr}
                       className={polyClass}
                       fill={fill}
-                      stroke="#43474E"
-                      strokeWidth={1.5}
+                      stroke={isDemoTarget ? '#EA580C' : '#43474E'}
+                      strokeWidth={isDemoTarget ? 3.5 : 1.5}
                     />
                     <text
                       x={cell.centroid.x}
@@ -609,11 +706,15 @@ export const SchulteView: React.FC<SchulteViewProps> = ({
                       dominantBaseline="central"
                       fontSize={parsed.count >= 49 ? 14 : 17}
                       fontWeight={700}
-                      className={isWrong || cell.isAnchor ? '' : 'voronoi-cell-text'}
+                      className={
+                        isWrong || isDemoTarget || (cell.isAnchor && !isDone)
+                          ? ''
+                          : 'voronoi-cell-text'
+                      }
                       fill={
                         isWrong
                           ? '#FFFFFF'
-                          : cell.isAnchor
+                          : isDemoTarget || (cell.isAnchor && !isDone)
                             ? '#191C1E'
                             : isDone
                               ? '#74777F'

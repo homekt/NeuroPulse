@@ -7,10 +7,12 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FrameClock } from '../../core/clock';
+import { DemoScheduler } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { InputDevice, SessionPhase, SessionRecord } from '../../core/types';
 import { db } from '../../storage/db';
+import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
 import { PauseOverlay } from '../../ui/PauseOverlay';
 import { SessionControlBar } from '../../ui/SessionControlBar';
@@ -49,6 +51,12 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
   const [lastSummary, setLastSummary] = useState<SessionRecord | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
 
+  const [demoState, setDemoState] = useState<'idle' | 'playing' | 'done'>('idle');
+  const [demoCaption, setDemoCaption] = useState('');
+  const [demoStepLabel, setDemoStepLabel] = useState('');
+  const [demoLitBlockId, setDemoLitBlockId] = useState<number | null>(null);
+  const [demoTaps, setDemoTaps] = useState<number[]>([]);
+
   const smRef = useRef<SessionStateMachine | null>(null);
   const clockRef = useRef<FrameClock | null>(null);
   const inputRef = useRef<InputTracker | null>(null);
@@ -60,6 +68,9 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
   const startedAtRef = useRef('');
   const subStageRef = useRef(subStage);
   subStageRef.current = subStage;
+  const demoSchedulerRef = useRef<DemoScheduler | null>(null);
+  const demoStateRef = useRef<'idle' | 'playing' | 'done'>('idle');
+  demoStateRef.current = demoState;
 
   const clearTimers = useCallback(() => {
     if (timerRef.current !== null) {
@@ -72,9 +83,11 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
     const sm = new SessionStateMachine();
     const clock = new FrameClock();
     const input = new InputTracker();
+    const demoScheduler = new DemoScheduler();
     smRef.current = sm;
     clockRef.current = clock;
     inputRef.current = input;
+    demoSchedulerRef.current = demoScheduler;
 
     const unsub = sm.subscribe((p) => {
       setPhase(p);
@@ -83,6 +96,7 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
 
     return () => {
       unsub();
+      demoScheduler.cancelAll();
       clearTimers();
       clock.stopMonitoring();
       sm.dispose();
@@ -154,7 +168,17 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
     }
   }, [animateExistingSequence, clearTimers, playSequence]);
 
+  const stopDemo = useCallback(() => {
+    demoSchedulerRef.current?.cancelAll();
+    setDemoState('idle');
+    setDemoCaption('');
+    setDemoStepLabel('');
+    setDemoLitBlockId(null);
+    setDemoTaps([]);
+  }, []);
+
   const handleAbandon = useCallback(() => {
+    stopDemo();
     clearTimers();
     setLitBlockId(null);
     clockRef.current?.stopMonitoring();
@@ -165,16 +189,84 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
     setUserTaps([]);
     setFeedbackText('');
     setLastSummary(null);
-  }, [clearTimers]);
+  }, [clearTimers, stopDemo]);
 
   const handleReturnHomeSafe = useCallback(() => {
     handleAbandon();
     onReturnHome();
   }, [handleAbandon, onReturnHome]);
 
+  const startDemo = useCallback(() => {
+    const scheduler = demoSchedulerRef.current;
+    if (!scheduler || blocks.length < 3) return;
+    clearTimers();
+    setLitBlockId(null);
+    clockRef.current?.stopMonitoring();
+    smRef.current?.reset();
+    setLastSummary(null);
+
+    const token = scheduler.beginRun();
+    const seqIds = [blocks[0]!.id, blocks[4 % blocks.length]!.id, blocks[7 % blocks.length]!.id];
+    const recallIds = direction === 'forward' ? seqIds : [...seqIds].reverse();
+
+    setDemoState('playing');
+    setDemoLitBlockId(null);
+    setDemoTaps([]);
+    setDemoStepLabel('觀察 1 / 3');
+    setDemoCaption(
+      `步驟 1（觀察亮燈）：請記住依序亮起的 3 個方塊（目前模式：${
+        direction === 'forward' ? '順向' : '逆向'
+      }）`,
+    );
+
+    seqIds.forEach((id, idx) => {
+      const base = 300 + idx * 900;
+      scheduler.schedule(token, base, () => {
+        setDemoLitBlockId(id);
+        setDemoStepLabel(`觀察 ${idx + 1} / ${seqIds.length}`);
+        setDemoCaption(`亮燈提示第 ${idx + 1} 個位置...`);
+      });
+      scheduler.schedule(token, base + 650, () => {
+        setDemoLitBlockId(null);
+      });
+    });
+
+    const recallStart = 300 + seqIds.length * 900 + 200;
+    scheduler.schedule(token, recallStart, () => {
+      setDemoStepLabel(`作答 0 / ${recallIds.length}`);
+      setDemoCaption(
+        direction === 'forward'
+          ? '步驟 2（順向回憶）：依亮燈相同順序（1 → 2 → 3）依序點擊方塊'
+          : '步驟 2（逆向回憶）：依亮燈相反順序（3 → 2 → 1）倒序點擊方塊',
+      );
+    });
+
+    recallIds.forEach((id, idx) => {
+      scheduler.schedule(token, recallStart + 450 + idx * 550, () => {
+        setDemoTaps((prev) => [...prev, id]);
+        setDemoStepLabel(`作答 ${idx + 1} / ${recallIds.length}`);
+        setDemoCaption(
+          direction === 'forward'
+            ? `順向點擊第 ${idx + 1} 個方塊`
+            : `逆向倒序點擊第 ${idx + 1} 個方塊`,
+        );
+      });
+    });
+
+    scheduler.schedule(token, recallStart + 450 + recallIds.length * 550 + 400, () => {
+      setDemoState('done');
+      setDemoCaption('示範完成！正式測驗從長度 3 開始，每個長度 2 試次，連錯 2 次即結束計算 Corsi Span。');
+    });
+  }, [blocks, clearTimers, direction]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.code === 'Escape') {
+        if (demoStateRef.current !== 'idle') {
+          e.preventDefault();
+          stopDemo();
+          return;
+        }
         const cur = smRef.current?.getPhase();
         if (cur === 'RUNNING' || cur === 'PAUSED') {
           e.preventDefault();
@@ -184,9 +276,10 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handlePauseToggle]);
+  }, [handlePauseToggle, stopDemo]);
 
   const handleStart = (e: React.PointerEvent<HTMLButtonElement>): void => {
+    stopDemo();
     const sm = smRef.current;
     const clock = clockRef.current;
     const input = inputRef.current;
@@ -305,6 +398,9 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
         onAbandon={handleAbandon}
+        onStartDemo={startDemo}
+        isDemo={demoState !== 'idle'}
+        onStopDemo={stopDemo}
         statusItems={[
           { label: '長度', value: `L=${currentLength} (${trialInLength}/2)`, tone: 'primary' },
           { label: '狀態', value: stageText, tone: 'accent' },
@@ -314,7 +410,10 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
             <select
               aria-label="科西方向"
               value={direction}
-              onChange={(e) => setDirection(e.target.value as CorsiDirection)}
+              onChange={(e) => {
+                stopDemo();
+                setDirection(e.target.value as CorsiDirection);
+              }}
               className="min-h-12 px-3 rounded-xl border border-[#c4c6cf] bg-[#f7f9fc] text-sm font-semibold"
             >
               <option value="forward">順向 (Forward)</option>
@@ -331,6 +430,15 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
         }
       />
 
+      <AutoDemoBanner
+        visible={demoState !== 'idle'}
+        isFinished={demoState === 'done'}
+        caption={demoCaption}
+        stepLabel={demoStepLabel}
+        onReplay={startDemo}
+        onStop={stopDemo}
+      />
+
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-4">
         <PauseOverlay
           visible={phase === 'PAUSED'}
@@ -345,8 +453,10 @@ export const CorsiView: React.FC<CorsiViewProps> = ({
             <div className="max-w-md mx-auto border border-[#c4c6cf]/70 rounded-2xl bg-[#f7f9fc] overflow-hidden select-none">
               <svg viewBox={`0 0 ${BOARD_SIZE} ${BOARD_SIZE}`} className="w-full h-auto block touch-none">
                 {blocks.map((b) => {
-                  const isLit = litBlockId === b.id;
-                  const tapOrder = userTaps.indexOf(b.id);
+                  const isLit =
+                    litBlockId === b.id || (demoState !== 'idle' && demoLitBlockId === b.id);
+                  const activeTaps = demoState !== 'idle' ? demoTaps : userTaps;
+                  const tapOrder = activeTaps.indexOf(b.id);
                   const isTapped = tapOrder !== -1;
                   const x = b.cx * BOARD_SIZE - sidePx / 2;
                   const y = b.cy * BOARD_SIZE - sidePx / 2;

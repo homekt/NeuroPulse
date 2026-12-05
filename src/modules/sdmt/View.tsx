@@ -7,10 +7,12 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FrameClock } from '../../core/clock';
+import { DemoScheduler } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { InputDevice, SessionPhase, SessionRecord, TrialRecord } from '../../core/types';
 import { db } from '../../storage/db';
+import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
 import { PauseOverlay } from '../../ui/PauseOverlay';
 import { SessionControlBar } from '../../ui/SessionControlBar';
@@ -94,6 +96,13 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
   const [lastSummary, setLastSummary] = useState<SessionRecord | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
 
+  const [demoState, setDemoState] = useState<'idle' | 'playing' | 'done'>('idle');
+  const [demoCaption, setDemoCaption] = useState('');
+  const [demoStepLabel, setDemoStepLabel] = useState('');
+  const [demoItem, setDemoItem] = useState<SdmtKeyPair | null>(null);
+  const [demoHighlightKeyDigit, setDemoHighlightKeyDigit] = useState<number | null>(null);
+  const [demoPressedDigit, setDemoPressedDigit] = useState<number | null>(null);
+
   const smRef = useRef<SessionStateMachine | null>(null);
   const clockRef = useRef<FrameClock | null>(null);
   const inputRef = useRef<InputTracker | null>(null);
@@ -106,6 +115,9 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
   const timedStartMsRef = useRef<number>(0);
   const finishedRef = useRef(false);
   const startedAtRef = useRef('');
+  const demoSchedulerRef = useRef<DemoScheduler | null>(null);
+  const demoStateRef = useRef<'idle' | 'playing' | 'done'>('idle');
+  demoStateRef.current = demoState;
 
   keyPairsRef.current = keyPairs;
 
@@ -113,9 +125,11 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
     const sm = new SessionStateMachine();
     const clock = new FrameClock();
     const input = new InputTracker();
+    const demoScheduler = new DemoScheduler();
     smRef.current = sm;
     clockRef.current = clock;
     inputRef.current = input;
+    demoSchedulerRef.current = demoScheduler;
 
     const unsub = sm.subscribe((p) => {
       setPhase(p);
@@ -124,6 +138,7 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
 
     return () => {
       unsub();
+      demoScheduler.cancelAll();
       clock.stopMonitoring();
       sm.dispose();
     };
@@ -202,7 +217,18 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
     }
   }, []);
 
+  const stopDemo = useCallback(() => {
+    demoSchedulerRef.current?.cancelAll();
+    setDemoState('idle');
+    setDemoCaption('');
+    setDemoStepLabel('');
+    setDemoItem(null);
+    setDemoHighlightKeyDigit(null);
+    setDemoPressedDigit(null);
+  }, []);
+
   const handleAbandon = useCallback(() => {
+    stopDemo();
     finishedRef.current = true;
     clockRef.current?.stopMonitoring();
     smRef.current?.reset();
@@ -213,12 +239,66 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
     setPracticeDone(0);
     setRemainingMs(SDMT_DURATION_MS);
     setLastSummary(null);
-  }, []);
+  }, [stopDemo]);
 
   const handleReturnHomeSafe = useCallback(() => {
     handleAbandon();
     onReturnHome();
   }, [handleAbandon, onReturnHome]);
+
+  const startDemo = useCallback(() => {
+    const scheduler = demoSchedulerRef.current;
+    if (!scheduler) return;
+    finishedRef.current = true;
+    clockRef.current?.stopMonitoring();
+    smRef.current?.reset();
+    setLastSummary(null);
+
+    const token = scheduler.beginRun();
+    const samplePairs = [
+      keyPairsRef.current[1] ?? keyPairsRef.current[0]!,
+      keyPairsRef.current[4] ?? keyPairsRef.current[0]!,
+      keyPairsRef.current[7] ?? keyPairsRef.current[0]!,
+      keyPairsRef.current[2] ?? keyPairsRef.current[0]!,
+      keyPairsRef.current[6] ?? keyPairsRef.current[0]!,
+    ];
+
+    setDemoState('playing');
+    setDemoItem(samplePairs[0]!);
+    setDemoHighlightKeyDigit(null);
+    setDemoPressedDigit(null);
+    setDemoStepLabel(`1 / ${samplePairs.length}`);
+    setDemoCaption('規則：觀察中央出現的符號，從上方符號金鑰找出對應數字並按下按鈕！');
+
+    const stepMs = 1550;
+    samplePairs.forEach((pair, idx) => {
+      const base = idx * stepMs;
+      scheduler.schedule(token, base, () => {
+        setDemoItem(pair);
+        setDemoHighlightKeyDigit(null);
+        setDemoPressedDigit(null);
+        setDemoStepLabel(`${idx + 1} / ${samplePairs.length}`);
+        setDemoCaption(`第 ${idx + 1} 題：觀察中央顯示的符號，準備在上方金鑰對照`);
+      });
+
+      scheduler.schedule(token, base + 450, () => {
+        setDemoHighlightKeyDigit(pair.digit);
+        setDemoCaption(`在上方金鑰找到此符號，對應數字為「${pair.digit}」`);
+      });
+
+      scheduler.schedule(token, base + 950, () => {
+        setDemoPressedDigit(pair.digit);
+        setDemoCaption(`按下數字鍵「${pair.digit}」完成配對！`);
+      });
+    });
+
+    scheduler.schedule(token, samplePairs.length * stepMs, () => {
+      setDemoPressedDigit(null);
+      setDemoHighlightKeyDigit(null);
+      setDemoState('done');
+      setDemoCaption('示範完成！正式測驗含 6 題練習與 90 秒極速挑戰（支援鍵盤 1~9）。');
+    });
+  }, []);
 
   const submitDigit = useCallback((digit: number, device: InputDevice) => {
     const sm = smRef.current;
@@ -263,6 +343,11 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.code === 'Escape') {
+        if (demoStateRef.current !== 'idle') {
+          e.preventDefault();
+          stopDemo();
+          return;
+        }
         const cur = smRef.current?.getPhase();
         if (cur === 'RUNNING' || cur === 'PAUSED') {
           e.preventDefault();
@@ -279,9 +364,10 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handlePauseToggle, submitDigit]);
+  }, [handlePauseToggle, stopDemo, submitDigit]);
 
   const handleStart = (e: React.PointerEvent<HTMLButtonElement>): void => {
+    stopDemo();
     const sm = smRef.current;
     const clock = clockRef.current;
     const input = inputRef.current;
@@ -322,6 +408,9 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
         onAbandon={handleAbandon}
+        onStartDemo={startDemo}
+        isDemo={demoState !== 'idle'}
+        onStopDemo={stopDemo}
         statusItems={
           isPractice
             ? [
@@ -350,6 +439,15 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
         }
       />
 
+      <AutoDemoBanner
+        visible={demoState !== 'idle'}
+        isFinished={demoState === 'done'}
+        caption={demoCaption}
+        stepLabel={demoStepLabel}
+        onReplay={startDemo}
+        onStop={stopDemo}
+      />
+
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-5">
         <PauseOverlay
           visible={phase === 'PAUSED'}
@@ -362,17 +460,25 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
         {phase !== 'PAUSED' && phase !== 'SUMMARY' && (
           <>
             <div className="grid grid-cols-9 gap-1 sm:gap-2 p-2.5 sm:p-3 rounded-2xl bg-[#f2f4f7] border border-[#c4c6cf]/60">
-              {keyPairs.map((pair) => (
-                <div
-                  key={pair.digit}
-                  className="bg-white rounded-xl border border-[#c4c6cf]/60 p-1.5 flex flex-col items-center gap-1"
-                >
-                  <SdmtSymbolSvg id={pair.symbolId} sizeClass="w-6 h-6 sm:w-8 sm:h-8" />
-                  <span className="text-xs sm:text-sm font-bold text-[#191c1e] tabular-nums">
-                    {pair.digit}
-                  </span>
-                </div>
-              ))}
+              {keyPairs.map((pair) => {
+                const isKeyHighlight =
+                  demoState !== 'idle' && demoHighlightKeyDigit === pair.digit;
+                return (
+                  <div
+                    key={pair.digit}
+                    className={`rounded-xl border p-1.5 flex flex-col items-center gap-1 transition-transform ${
+                      isKeyHighlight
+                        ? 'bg-[#ffdcbd] border-[#ea580c] ring-2 ring-[#ea580c] scale-105'
+                        : 'bg-white border-[#c4c6cf]/60'
+                    }`}
+                  >
+                    <SdmtSymbolSvg id={pair.symbolId} sizeClass="w-6 h-6 sm:w-8 sm:h-8" />
+                    <span className="text-xs sm:text-sm font-bold text-[#191c1e] tabular-nums">
+                      {pair.digit}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="h-40 rounded-2xl border border-[#c4c6cf]/60 bg-[#f7f9fc] flex flex-col items-center justify-center gap-2">
@@ -380,6 +486,13 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
                 <>
                   <SdmtSymbolSvg id={currentItem.symbolId} sizeClass="w-16 h-16" />
                   <span className="text-xs text-[#74777f]">請依上方金鑰輸入對應數字（1~9）</span>
+                </>
+              ) : demoState !== 'idle' && demoItem ? (
+                <>
+                  <SdmtSymbolSvg id={demoItem.symbolId} sizeClass="w-16 h-16" />
+                  <span className="text-xs font-semibold text-[#43655a]">
+                    示範目標符號 · 請對照上方金鑰
+                  </span>
                 </>
               ) : (
                 <span className="text-sm text-[#43474e] px-4 text-center">
@@ -389,20 +502,27 @@ export const SdmtView: React.FC<SdmtViewProps> = ({
             </div>
 
             <div className="grid grid-cols-3 sm:grid-cols-9 gap-2">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  disabled={phase !== 'RUNNING'}
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    submitDigit(d, classifyPointerEvent(e));
-                  }}
-                  className="btn-tactile min-h-12 rounded-xl bg-[#f2f4f7] hover:bg-[#e6e8eb] border border-[#c4c6cf] font-bold text-lg text-brand-primary tabular-nums disabled:opacity-40"
-                >
-                  {d}
-                </button>
-              ))}
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => {
+                const isDemoPressed = demoState !== 'idle' && demoPressedDigit === d;
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    disabled={phase !== 'RUNNING'}
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      submitDigit(d, classifyPointerEvent(e));
+                    }}
+                    className={`btn-tactile min-h-12 rounded-xl border font-bold text-lg tabular-nums disabled:opacity-40 ${
+                      isDemoPressed
+                        ? '!opacity-100 bg-brand-secondary text-white border-brand-secondary ring-4 ring-[#c5ebdd] scale-105'
+                        : 'bg-[#f2f4f7] hover:bg-[#e6e8eb] border-[#c4c6cf] text-brand-primary'
+                    }`}
+                  >
+                    {d}
+                  </button>
+                );
+              })}
             </div>
           </>
         )}

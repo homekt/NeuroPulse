@@ -8,10 +8,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AudioEngine } from '../../core/audio';
 import { FrameClock } from '../../core/clock';
+import {
+  buildDualNBackDemoSequence,
+  DemoScheduler,
+  type DualNBackDemoStep,
+} from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { InputDevice, SessionPhase, SessionRecord } from '../../core/types';
 import { db } from '../../storage/db';
+import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
 import { PauseOverlay } from '../../ui/PauseOverlay';
 import { SessionControlBar } from '../../ui/SessionControlBar';
@@ -51,10 +57,23 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
   } | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
 
+  const [demoState, setDemoState] = useState<'idle' | 'playing' | 'done'>('idle');
+  const [demoCaption, setDemoCaption] = useState('');
+  const [demoStepLabel, setDemoStepLabel] = useState('');
+  const [demoSteps, setDemoSteps] = useState<DualNBackDemoStep[]>([]);
+  const [demoStepIdx, setDemoStepIdx] = useState(-1);
+  const [demoActivePos, setDemoActivePos] = useState<number | null>(null);
+  const [demoActiveLetter, setDemoActiveLetter] = useState('');
+  const [demoVisualPressed, setDemoVisualPressed] = useState(false);
+  const [demoAudioPressed, setDemoAudioPressed] = useState(false);
+
   const smRef = useRef<SessionStateMachine | null>(null);
   const clockRef = useRef<FrameClock | null>(null);
   const inputRef = useRef<InputTracker | null>(null);
   const audioRef = useRef<AudioEngine | null>(null);
+  const demoSchedulerRef = useRef<DemoScheduler | null>(null);
+  const demoStateRef = useRef<'idle' | 'playing' | 'done'>('idle');
+  demoStateRef.current = demoState;
 
   const seqRef = useRef<DualNBackStimulus[]>([]);
   const stepIdxRef = useRef(-1);
@@ -90,10 +109,12 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
     const clock = new FrameClock();
     const input = new InputTracker();
     const audio = new AudioEngine();
+    const demoScheduler = new DemoScheduler();
     smRef.current = sm;
     clockRef.current = clock;
     inputRef.current = input;
     audioRef.current = audio;
+    demoSchedulerRef.current = demoScheduler;
 
     const unsub = sm.subscribe((p) => {
       setPhase(p);
@@ -103,6 +124,7 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
     return () => {
       unsub();
       abortedRef.current = true;
+      demoScheduler.cancelAll();
       clearTimers();
       clock.stopMonitoring();
       sm.dispose();
@@ -248,7 +270,21 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
     }
   }, [advanceStep, clearTimers]);
 
+  const stopDemo = useCallback(() => {
+    demoSchedulerRef.current?.cancelAll();
+    setDemoState('idle');
+    setDemoCaption('');
+    setDemoStepLabel('');
+    setDemoSteps([]);
+    setDemoStepIdx(-1);
+    setDemoActivePos(null);
+    setDemoActiveLetter('');
+    setDemoVisualPressed(false);
+    setDemoAudioPressed(false);
+  }, []);
+
   const handleAbandon = useCallback(() => {
+    stopDemo();
     abortedRef.current = true;
     clearTimers();
     clockRef.current?.stopMonitoring();
@@ -263,12 +299,104 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
     setVisualPressedUi(false);
     setAudioPressedUi(false);
     setLastSummary(null);
-  }, [clearTimers]);
+  }, [clearTimers, stopDemo]);
 
   const handleReturnHomeSafe = useCallback(() => {
     handleAbandon();
     onReturnHome();
   }, [handleAbandon, onReturnHome]);
+
+  const startDemo = useCallback(() => {
+    const scheduler = demoSchedulerRef.current;
+    if (!scheduler) return;
+    abortedRef.current = true;
+    clearTimers();
+    clockRef.current?.stopMonitoring();
+    smRef.current?.reset();
+    setLastSummary(null);
+
+    const n = Math.max(1, Math.min(4, nLevelRef.current));
+    const steps = buildDualNBackDemoSequence(n);
+    const token = scheduler.beginRun();
+
+    const audio = audioRef.current;
+    try {
+      audio?.unlock();
+      void audio?.preloadLetters(`${import.meta.env.BASE_URL}audio/letters`).catch(() => undefined);
+    } catch {
+      // Safe no-op if audio blocked
+    }
+
+    setDemoState('playing');
+    setDemoSteps(steps);
+    setDemoStepIdx(-1);
+    setDemoActivePos(null);
+    setDemoActiveLetter('');
+    setDemoVisualPressed(false);
+    setDemoAudioPressed(false);
+    setDemoStepLabel(`1 / ${steps.length}`);
+    setDemoCaption(`規則（N=${n}）：同時記憶方格位置與語音字母，若與 ${n} 步前相同則按對應匹配鍵！`);
+
+    const stepMs = 1900;
+    steps.forEach((step, idx) => {
+      const base = idx * stepMs;
+      scheduler.schedule(token, base, () => {
+        setDemoStepIdx(idx);
+        setDemoActivePos(step.position);
+        setDemoActiveLetter(step.letter);
+        setDemoVisualPressed(false);
+        setDemoAudioPressed(false);
+        setDemoStepLabel(`${idx + 1} / ${steps.length}`);
+        try {
+          audioRef.current?.playLetter(step.letter);
+        } catch {
+          // Safe no-op in headless/muted environments
+        }
+
+        if (idx < n) {
+          setDemoCaption(`暖身第 ${idx + 1}/${n} 步：記住格子位置與語音「${step.letter}」（尚無 ${n} 步前參考）`);
+        } else {
+          const refIdx = idx - n + 1;
+          setDemoCaption(`第 ${idx + 1} 步（語音「${step.letter}」）：對比 ${n} 步前（第 ${refIdx} 步）...`);
+        }
+      });
+
+      scheduler.schedule(token, base + 700, () => {
+        setDemoActivePos(null);
+      });
+
+      if (idx >= n) {
+        scheduler.schedule(token, base + 750, () => {
+          setDemoVisualPressed(step.visualMatch);
+          setDemoAudioPressed(step.audioMatch);
+          const refIdx = idx - n + 1;
+          if (step.visualMatch && step.audioMatch) {
+            setDemoCaption(
+              `位置與聲音「${step.letter}」皆與第 ${refIdx} 步相同 → 雙通道同時匹配（KeyA + KeyL）！`,
+            );
+          } else if (step.visualMatch) {
+            setDemoCaption(
+              `位置與第 ${refIdx} 步相同，聲音不同 → 點擊「位置匹配 (KeyA)」！`,
+            );
+          } else if (step.audioMatch) {
+            setDemoCaption(
+              `聲音「${step.letter}」與第 ${refIdx} 步相同，位置不同 → 點擊「聲音匹配 (KeyL)」！`,
+            );
+          } else {
+            setDemoCaption(`位置與聲音皆與第 ${refIdx} 步不同 → 不須按任何匹配鍵`);
+          }
+        });
+      }
+    });
+
+    scheduler.schedule(token, steps.length * stepMs, () => {
+      setDemoActivePos(null);
+      setDemoVisualPressed(false);
+      setDemoAudioPressed(false);
+      setDemoState('done');
+      setDemoCaption('示範完成！正式測驗含暖身與 20 題雙通道計分試次，結束後自動推薦下次 N 值。');
+    });
+  }, [clearTimers]);
 
   const registerMatchPress = useCallback((channel: 'visual' | 'audio', device: InputDevice) => {
     const sm = smRef.current;
@@ -295,6 +423,11 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.code === 'Escape') {
+        if (demoStateRef.current !== 'idle') {
+          e.preventDefault();
+          stopDemo();
+          return;
+        }
         const cur = smRef.current?.getPhase();
         if (cur === 'RUNNING' || cur === 'PAUSED') {
           e.preventDefault();
@@ -313,9 +446,10 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handlePauseToggle, registerMatchPress]);
+  }, [handlePauseToggle, registerMatchPress, stopDemo]);
 
   const handleStart = (e: React.PointerEvent<HTMLButtonElement>): void => {
+    stopDemo();
     const sm = smRef.current;
     const clock = clockRef.current;
     const input = inputRef.current;
@@ -358,6 +492,9 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
         onAbandon={handleAbandon}
+        onStartDemo={startDemo}
+        isDemo={demoState !== 'idle'}
+        onStopDemo={stopDemo}
         statusItems={[
           {
             label: '試次',
@@ -372,7 +509,10 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
               aria-label="N 值設定"
               data-testid="dnb-n-select"
               value={nLevel}
-              onChange={(e) => setNLevel(Number(e.target.value))}
+              onChange={(e) => {
+                stopDemo();
+                setNLevel(Number(e.target.value));
+              }}
               className="min-h-12 px-3 rounded-xl border border-[#c4c6cf] bg-[#f7f9fc] text-sm font-semibold"
             >
               {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
@@ -404,6 +544,15 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
         }
       />
 
+      <AutoDemoBanner
+        visible={demoState !== 'idle'}
+        isFinished={demoState === 'done'}
+        caption={demoCaption}
+        stepLabel={demoStepLabel}
+        onReplay={startDemo}
+        onStop={stopDemo}
+      />
+
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-5 sm:p-8 shadow-studio space-y-5">
         <PauseOverlay
           visible={phase === 'PAUSED'}
@@ -415,10 +564,39 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
 
         {phase !== 'PAUSED' && phase !== 'SUMMARY' && (
           <>
+            {demoState !== 'idle' && demoSteps.length > 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-1.5">
+                {demoSteps.map((s, idx) => {
+                  const isCurrent = idx === demoStepIdx;
+                  const demoN = Math.max(1, Math.min(4, nLevel));
+                  const isRef = demoStepIdx >= demoN && idx === demoStepIdx - demoN;
+                  return (
+                    <div
+                      key={idx}
+                      className={`px-2.5 py-1 rounded-lg border text-xs font-mono tabular-nums ${
+                        isCurrent
+                          ? 'bg-brand-primary text-white border-brand-primary font-bold'
+                          : isRef
+                            ? 'bg-[#ffdcbd] text-[#191c1e] border-[#ea580c] font-bold'
+                            : idx <= demoStepIdx
+                              ? 'bg-[#f2f4f7] text-[#43474e] border-[#c4c6cf]'
+                              : 'bg-white text-[#94a3b8] border-[#e0e3e6]'
+                      }`}
+                    >
+                      #{idx + 1} {idx <= demoStepIdx ? s.letter : '?'}
+                      {isRef ? ' (N步前)' : ''}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             <div className="max-w-xs mx-auto grid grid-cols-3 gap-2.5 select-none">
               {Array.from({ length: 9 }, (_, cell) => {
                 const isCenter = cell === 4;
-                const isActive = phase === 'RUNNING' && activePosition === cell;
+                const isActive =
+                  (phase === 'RUNNING' && activePosition === cell) ||
+                  (demoState !== 'idle' && demoActivePos === cell);
                 return (
                   <div
                     key={cell}
@@ -439,7 +617,9 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
             <div className="text-center text-xs font-medium text-[#74777f] h-5">
               {phase === 'RUNNING' && activeLetter
                 ? `語音刺激：${activeLetter}`
-                : `位置或字母與 ${nLevel} 步前相同時按下對應匹配鍵（KeyA / KeyL）`}
+                : demoState !== 'idle' && demoActiveLetter
+                  ? `示範語音刺激：${demoActiveLetter}`
+                  : `位置或字母與 ${nLevel} 步前相同時按下對應匹配鍵（KeyA / KeyL）`}
             </div>
 
             <div className="grid grid-cols-2 gap-3 max-w-xl mx-auto">
@@ -452,12 +632,14 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
                   registerMatchPress('visual', classifyPointerEvent(e));
                 }}
                 className={`btn-tactile min-h-14 rounded-xl border font-bold text-sm sm:text-base disabled:opacity-40 ${
-                  visualPressedUi
-                    ? 'bg-brand-primary text-white border-brand-primary'
+                  visualPressedUi || (demoState !== 'idle' && demoVisualPressed)
+                    ? '!opacity-100 bg-brand-primary text-white border-brand-primary ring-2 ring-[#93c5fd]'
                     : 'bg-[#f2f4f7] hover:bg-[#e6e8eb] text-[#191c1e] border-[#c4c6cf]'
                 }`}
               >
-                位置匹配 (KeyA)
+                {demoState !== 'idle' && demoVisualPressed
+                  ? '✓ 位置匹配 (KeyA)'
+                  : '位置匹配 (KeyA)'}
               </button>
               <button
                 type="button"
@@ -468,12 +650,14 @@ export const DualNBackView: React.FC<DualNBackViewProps> = ({
                   registerMatchPress('audio', classifyPointerEvent(e));
                 }}
                 className={`btn-tactile min-h-14 rounded-xl border font-bold text-sm sm:text-base disabled:opacity-40 ${
-                  audioPressedUi
-                    ? 'bg-brand-secondary text-white border-brand-secondary'
+                  audioPressedUi || (demoState !== 'idle' && demoAudioPressed)
+                    ? '!opacity-100 bg-brand-secondary text-white border-brand-secondary ring-2 ring-[#c5ebdd]'
                     : 'bg-[#f2f4f7] hover:bg-[#e6e8eb] text-[#191c1e] border-[#c4c6cf]'
                 }`}
               >
-                聲音匹配 (KeyL)
+                {demoState !== 'idle' && demoAudioPressed
+                  ? '✓ 聲音匹配 (KeyL)'
+                  : '聲音匹配 (KeyL)'}
               </button>
             </div>
           </>

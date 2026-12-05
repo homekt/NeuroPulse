@@ -126,6 +126,28 @@
   animation: cell-error 0.22s ease-in-out;
 }
 
+@keyframes demo-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
+.demo-pulse-dot {
+  animation: demo-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-pulse-dot,
+  .animate-cell-error {
+    animation: none;
+  }
+}
+
 /* ============================================================
  * Clinical Dark Studio Mode (html.dark)
  * ============================================================ */
@@ -264,6 +286,29 @@ html.dark .text-blue-600 {
 
 html.dark .text-amber-500 {
   color: #fbbf24;
+}
+
+/* Auto-Demo Dark Mode Overrides */
+html.dark .bg-\[\#eef7f4\] {
+  background-color: #162a27;
+}
+
+html.dark .bg-\[\#c5ebdd\]\/80,
+html.dark .hover\:bg-\[\#c5ebdd\]\/80:hover {
+  background-color: #21423a;
+}
+
+html.dark .text-\[\#002019\] {
+  color: #c5ebdd;
+}
+
+html.dark .border-\[\#43655a\]\/45,
+html.dark .border-\[\#43655a\]\/40 {
+  border-color: #4c8575;
+}
+
+html.dark .bg-white\/80 {
+  background-color: #1f2c40;
 }
 
 /* ============================================================

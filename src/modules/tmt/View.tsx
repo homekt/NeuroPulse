@@ -7,10 +7,12 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FrameClock } from '../../core/clock';
+import { DemoScheduler } from '../../core/demoRunner';
 import { classifyPointerEvent, computeInputProfile, InputTracker } from '../../core/input';
 import { SessionStateMachine } from '../../core/stateMachine';
 import type { InputDevice, SessionPhase, SessionRecord, TrialRecord } from '../../core/types';
 import { db } from '../../storage/db';
+import { AutoDemoBanner } from '../../ui/AutoDemoBanner';
 import { ModuleInfoAndHistory } from '../../ui/ModuleInfoAndHistory';
 import { PauseOverlay } from '../../ui/PauseOverlay';
 import { SessionControlBar } from '../../ui/SessionControlBar';
@@ -45,6 +47,12 @@ export const TmtView: React.FC<TmtViewProps> = ({
   const [lastSummary, setLastSummary] = useState<SessionRecord | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
 
+  const [demoState, setDemoState] = useState<'idle' | 'playing' | 'done'>('idle');
+  const [demoCaption, setDemoCaption] = useState('');
+  const [demoStepLabel, setDemoStepLabel] = useState('');
+  const [demoNextIndex, setDemoNextIndex] = useState(0);
+  const [demoHighlightIndex, setDemoHighlightIndex] = useState<number | null>(null);
+
   const smRef = useRef<SessionStateMachine | null>(null);
   const clockRef = useRef<FrameClock | null>(null);
   const inputRef = useRef<InputTracker | null>(null);
@@ -53,14 +61,19 @@ export const TmtView: React.FC<TmtViewProps> = ({
   const startedAtRef = useRef<string>('');
   const isDraggingRef = useRef(false);
   const startRafRef = useRef<number | null>(null);
+  const demoSchedulerRef = useRef<DemoScheduler | null>(null);
+  const demoStateRef = useRef<'idle' | 'playing' | 'done'>('idle');
+  demoStateRef.current = demoState;
 
   useEffect(() => {
     const sm = new SessionStateMachine();
     const clock = new FrameClock();
     const input = new InputTracker();
+    const demoScheduler = new DemoScheduler();
     smRef.current = sm;
     clockRef.current = clock;
     inputRef.current = input;
+    demoSchedulerRef.current = demoScheduler;
 
     const unsub = sm.subscribe((p) => {
       setPhase(p);
@@ -69,6 +82,7 @@ export const TmtView: React.FC<TmtViewProps> = ({
 
     return () => {
       unsub();
+      demoScheduler.cancelAll();
       if (startRafRef.current !== null) clock.cancelFrame(startRafRef.current);
       clock.stopMonitoring();
       sm.dispose();
@@ -99,7 +113,17 @@ export const TmtView: React.FC<TmtViewProps> = ({
     }
   }, []);
 
+  const stopDemo = useCallback(() => {
+    demoSchedulerRef.current?.cancelAll();
+    setDemoState('idle');
+    setDemoCaption('');
+    setDemoStepLabel('');
+    setDemoNextIndex(0);
+    setDemoHighlightIndex(null);
+  }, []);
+
   const handleAbandon = useCallback(() => {
+    stopDemo();
     const sm = smRef.current;
     const clock = clockRef.current;
     isDraggingRef.current = false;
@@ -114,16 +138,71 @@ export const TmtView: React.FC<TmtViewProps> = ({
     setErrorCount(0);
     setElapsedMs(0);
     setLastSummary(null);
-  }, []);
+  }, [stopDemo]);
 
   const handleReturnHomeSafe = useCallback(() => {
     handleAbandon();
     onReturnHome();
   }, [handleAbandon, onReturnHome]);
 
+  const startDemo = useCallback(() => {
+    const scheduler = demoSchedulerRef.current;
+    if (!scheduler) return;
+    if (startRafRef.current !== null && clockRef.current) {
+      clockRef.current.cancelFrame(startRafRef.current);
+      startRafRef.current = null;
+    }
+    clockRef.current?.stopMonitoring();
+    smRef.current?.reset();
+    setLastSummary(null);
+
+    const token = scheduler.beginRun();
+    const steps = Math.min(nodes.length, 9);
+    const ruleText =
+      variant === 'tmt-a'
+        ? '依序連接數字 1 → 2 → 3 → ...'
+        : '數字與字母交替連接：1 → A → 2 → B → ...';
+
+    setDemoState('playing');
+    setDemoNextIndex(0);
+    setDemoHighlightIndex(0);
+    setDemoStepLabel(`1 / ${steps}`);
+    setDemoCaption(`${ruleText}（從起點「${nodes[0]?.label ?? '1'}」開始）`);
+
+    for (let idx = 0; idx < steps; idx++) {
+      scheduler.schedule(token, idx * 550 + 220, () => {
+        setDemoHighlightIndex(idx);
+        setDemoStepLabel(`${idx + 1} / ${steps}`);
+        const label = nodes[idx]?.label ?? '';
+        const prevLabel = idx > 0 ? nodes[idx - 1]?.label : null;
+        setDemoCaption(
+          prevLabel
+            ? `${ruleText}：從「${prevLabel}」連線至「${label}」`
+            : `${ruleText}：點擊起點「${label}」`,
+        );
+      });
+
+      scheduler.schedule(token, (idx + 1) * 550, () => {
+        setDemoNextIndex(idx + 1);
+        if (idx === steps - 1) {
+          setDemoHighlightIndex(null);
+          setDemoState('done');
+          setDemoCaption(
+            `示範完成！正式測驗需依序完成全部 25 個零交叉節點（${variant.toUpperCase()}）。`,
+          );
+        }
+      });
+    }
+  }, [nodes, variant]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.code === 'Escape') {
+        if (demoStateRef.current !== 'idle') {
+          e.preventDefault();
+          stopDemo();
+          return;
+        }
         const cur = smRef.current?.getPhase();
         if (cur === 'RUNNING' || cur === 'PAUSED') {
           e.preventDefault();
@@ -133,9 +212,10 @@ export const TmtView: React.FC<TmtViewProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handlePauseToggle]);
+  }, [handlePauseToggle, stopDemo]);
 
   const startSession = (e: React.PointerEvent<HTMLButtonElement>): void => {
+    stopDemo();
     const sm = smRef.current;
     const clock = clockRef.current;
     const input = inputRef.current;
@@ -252,6 +332,9 @@ export const TmtView: React.FC<TmtViewProps> = ({
         onReturnHome={handleReturnHomeSafe}
         onPauseToggle={handlePauseToggle}
         onAbandon={handleAbandon}
+        onStartDemo={startDemo}
+        isDemo={demoState !== 'idle'}
+        onStopDemo={stopDemo}
         statusItems={[
           { label: '下一個', value: nodes[nextIndex]?.label ?? '完成', tone: 'primary' },
           { label: '進度', value: `${nextIndex} / ${nodes.length}`, tone: 'neutral' },
@@ -264,6 +347,7 @@ export const TmtView: React.FC<TmtViewProps> = ({
               aria-label="連線測驗變體"
               value={variant}
               onChange={(e) => {
+                stopDemo();
                 const next = e.target.value as TmtVariant;
                 setVariant(next);
                 setNodes(generateTmtLayout(next));
@@ -282,6 +366,15 @@ export const TmtView: React.FC<TmtViewProps> = ({
             </button>
           </div>
         }
+      />
+
+      <AutoDemoBanner
+        visible={demoState !== 'idle'}
+        isFinished={demoState === 'done'}
+        caption={demoCaption}
+        stepLabel={demoStepLabel}
+        onReplay={startDemo}
+        onStop={stopDemo}
       />
 
       <div className="bg-white rounded-2xl border border-[#c4c6cf]/70 p-4 sm:p-6 shadow-studio space-y-4">
@@ -303,24 +396,29 @@ export const TmtView: React.FC<TmtViewProps> = ({
                   isDraggingRef.current = false;
                 }}
               >
-                {nodes.slice(0, Math.max(0, nextIndex - 1)).map((node, i) => {
-                  const nextNode = nodes[i + 1]!;
-                  return (
-                    <line
-                      key={`line-${node.index}`}
-                      x1={node.x}
-                      y1={node.y}
-                      x2={nextNode.x}
-                      y2={nextNode.y}
-                      stroke="#43655A"
-                      strokeWidth={4}
-                      strokeLinecap="round"
-                    />
-                  );
-                })}
+                {nodes
+                  .slice(0, Math.max(0, (demoState !== 'idle' ? demoNextIndex : nextIndex) - 1))
+                  .map((node, i) => {
+                    const nextNode = nodes[i + 1]!;
+                    return (
+                      <line
+                        key={`line-${node.index}`}
+                        x1={node.x}
+                        y1={node.y}
+                        x2={nextNode.x}
+                        y2={nextNode.y}
+                        stroke="#43655A"
+                        strokeWidth={4}
+                        strokeLinecap="round"
+                      />
+                    );
+                  })}
 
                 {nodes.map((node) => {
-                  const isCompleted = phase === 'RUNNING' && node.index < nextIndex;
+                  const activeNext = demoState !== 'idle' ? demoNextIndex : nextIndex;
+                  const isCompleted =
+                    (phase === 'RUNNING' || demoState !== 'idle') && node.index < activeNext;
+                  const isDemoTarget = demoState !== 'idle' && demoHighlightIndex === node.index;
                   const isWrong = wrongIdx === node.index;
                   return (
                     <g
@@ -337,6 +435,17 @@ export const TmtView: React.FC<TmtViewProps> = ({
                         }
                       }}
                     >
+                      {isDemoTarget && (
+                        <circle
+                          cx={node.x}
+                          cy={node.y}
+                          r={TMT_RADIUS + 8}
+                          fill="none"
+                          stroke="#EA580C"
+                          strokeWidth={3}
+                          strokeDasharray="5 4"
+                        />
+                      )}
                       <circle
                         cx={node.x}
                         cy={node.y}
@@ -346,12 +455,12 @@ export const TmtView: React.FC<TmtViewProps> = ({
                             ? '#BA1A1A'
                             : isCompleted
                               ? '#43655A'
-                              : node.index === 0
+                              : isDemoTarget || node.index === 0
                                 ? '#FDBA74'
                                 : '#FFFFFF'
                         }
-                        stroke="#022448"
-                        strokeWidth={2.5}
+                        stroke={isDemoTarget ? '#EA580C' : '#022448'}
+                        strokeWidth={isDemoTarget ? 3.5 : 2.5}
                       />
                       <text
                         x={node.x}
