@@ -14,7 +14,7 @@ export const MODULE_GUIDES_EN: Record<ModuleId, ModuleGuide> = {
     title: '1. Schulte Table',
     domain: 'Spatial & Visual Search',
     principle:
-      'By anchoring your gaze at the center of the board and scanning surrounding digits through peripheral vision, this paradigm expands visual span, reduces unnecessary eye saccades, and improves sustained visual attention. Voronoi variants (circle, hexagon, octagon, diamond, organic square) remove row/column alignment cues, keeping number 1 fixed at the geometric center as a gaze anchor.',
+      'By anchoring your gaze near the center of the board and scanning surrounding digits through peripheral vision, this task practices visual search span and fixation stability. Voronoi variants (circle, hexagon, octagon, diamond, organic square) remove row/column alignment cues, keeping number 1 fixed at the geometric center as a gaze anchor.',
     methods: [
       'Choose Standard Grid (3×3 to 9×9) or Voronoi Shapes (5 geometries × 16/25/36/49 cells), inspect the preview board, and press "Start Training".',
       'Keep your gaze focused near the center and use peripheral vision to tap numbers 1 through K in ascending order (number 1 sits at the amber center anchor in Voronoi mode).',
@@ -119,7 +119,7 @@ export const MODULE_GUIDES_EN: Record<ModuleId, ModuleGuide> = {
     title: '8. Corsi Block-Tapping Task',
     domain: 'Working Memory & Sequence',
     principle:
-      'Assesses visuospatial working memory span using standardized PEBL asymmetric 9-block coordinates with randomized rotation/flipping per session. Forward recall probes passive storage capacity, while backward recall adds executive sequence manipulation.',
+      'Inspired by visuospatial working memory span tasks, using an independent normalized asymmetric 9-block layout with randomized rotation/flipping per session. Forward recall practices short-term sequence retention, while backward recall adds sequence reversal. For educational practice only, not a clinical norm.',
     methods: [
       'Select Forward or Backward mode and press "Start Test".',
       'Begins at length L=3 with 2 trials per length; passing at least 1 trial advances to L+1, whereas 2 consecutive misses (2-Strike) end the session.',
@@ -134,10 +134,10 @@ export const MODULE_GUIDES_EN: Record<ModuleId, ModuleGuide> = {
     title: '9. Rapid Serial Visual Presentation (RSVP)',
     domain: 'Working Memory & Sequence',
     principle:
-      'Locks each word to a fixed focal point on screen to eliminate eye saccades and regressions. Characters align around the Optimal Recognition Point (ORP: 35% from left for English, centered for CJK/Japanese) in red, with automatic punctuation pauses (1.4× comma, 2.0× sentence end).',
+      'Displays each word centered sequentially on screen to reduce eye saccades and regressions, with automatic punctuation pauses (1.4× comma, 2.0× sentence end). Note that comprehension may decline at higher speeds.',
     methods: [
       'Select a built-in passage (with a 3-question comprehension quiz) or paste/upload custom text, and adjust target speed (150–1000 WPM).',
-      'Press "Start Reading" and keep your eyes resting gently on the red ORP letter as tokens stream past (Esc pauses anytime).',
+      'Press "Start Reading" and keep your eyes resting gently on the centered display as tokens stream past (Esc pauses anytime).',
       'Built-in passages conclude with a 3-question quiz; custom text records accuracy explicitly as N/A — No Quiz.',
     ],
     metricExplanation:
@@ -152,7 +152,7 @@ export const MODULE_GUIDES_JA: Record<ModuleId, ModuleGuide> = {
     title: '1. シュルテ表（Schulte Table）',
     domain: '空間・視覚探索',
     principle:
-      '盤面中央に視線を固定したまま「周辺視野」で周囲の数字を並列走査することで、視野の広さを拡張し不要な眼球運動（サッケード）を減らして持続的注意力を高めます。Voronoi バリアント（円形・正六角形・正八角形・ひし形・有機正方形）は行列の整列手がかりを排除し、数字 1 を幾何中心の注視アンカーとして固定します。',
+      '盤面中央に視線を固定したまま「周辺視野」で周囲の数字を走査し、本課題における視覚探索と注視の安定性を練習します。Voronoi バリアント（円形・正六角形・正八角形・ひし形・有機正方形）は行列の整列手がかりを排除し、数字 1 を幾何中心の注視アンカーとして固定します。',
     methods: [
       '「標準グリッド (3×3〜9×9)」または「Voronoi 幾何図形」（5形状 × 16/25/36/49 マス）を選び、プレビューを確認して「トレーニング開始」を押します。',
       'できるだけ盤面中央を見つめたまま周辺視野で目標を探し、1 から最大数 K まで昇順にタップします（Voronoi では 1 が中央のオレンジアンカーです）。',
@@ -257,7 +257,7 @@ export const MODULE_GUIDES_JA: Record<ModuleId, ModuleGuide> = {
     title: '8. コルシブロック・タッピング課題（Corsi Block）',
     domain: 'ワーキングメモリ・系列',
     principle:
-      '視空間ワーキングメモリ容量を測定します。PEBL 標準化非対称9ブロック配置を毎回ランダム回転・反転して空間慣性を防ぎます。順唱は短期保持容量、逆唱は心的操作と系列反転能力を追加評価します。',
+      '視空間ワーキングメモリ課題に着想を得た練習モジュールです。独自設計の正規化非対称9ブロック配置を毎回ランダム回転・反転して空間慣性を抑えます。順唱は短期保持、逆唱は系列反転を練習します（教育・練習用であり臨床標準検査ではありません）。',
     methods: [
       '「順唱 (Forward)」または「逆唱 (Backward)」を選び「テスト開始」を押します。',
       '系列長 L=3 から開始し各長さ2試行を実施します。1試行でも正解すれば L+1 へ進み、2回連続で誤答（2-Strike）すると即終了します。',
@@ -272,10 +272,10 @@ export const MODULE_GUIDES_JA: Record<ModuleId, ModuleGuide> = {
     title: '9. 高速逐次視覚提示（RSVP 速読）',
     domain: 'ワーキングメモリ・系列',
     principle:
-      '単語を画面の固定位置に1つずつ表示することで、通常の読書で発生する眼球跳躍（サッケード）と逆行視線を削減します。英語は左寄り35%、中国語・日本語は中央の最適認識点（ORP）を赤字固定し、読点（1.4倍）・句点（2.0倍）で自動的に間を取ります。',
+      '単語を画面中央に1つずつ逐次表示することで、通常の読書で発生する眼球跳躍（サッケード）と逆行視線を抑え、読点（1.4倍）・句点（2.0倍）で自動的に間を取ります（高速提示では理解率が低下する場合があります）。',
     methods: [
       '「内蔵問題集（読了後3問テスト付き）」または「自由入力／テキスト読込」を選び、目標速度（150〜1000 WPM）を設定します。',
-      '「速読開始」を押し、中央の赤色 ORP 文字に視線を軽く置いて語彙の流れを読み取ります（Esc で一時停止可）。',
+      '「速読開始」を押し、画面中央の語彙の流れに視線を軽く置いて読み取ります（Esc で一時停止可）。',
       '内蔵文章は読了後に3問テストを実施し、自由入力モードでは正答率が明示的に「N/A — 問題なし」と記録されます。',
     ],
     metricExplanation:

@@ -1,8 +1,8 @@
 [繁體中文](./README.md) | [English](./README.en.md) | [日本語](./README.ja.md)
 
-# NeuroPulse · Cognitive & Visual Trainer PWA (v2.2)
+# VisioCortex · Cognitive & Visual Trainer PWA (v2.2)
 
-**Live Demo (GitHub Pages):** https://homekt.github.io/NeuroPulse/
+**Live Demo (GitHub Pages):** https://homekt.github.io/VisioCortex/
 
 A **Local-First, Zero-Backend** Progressive Web App (PWA) for cognitive and visual training with instant switching across **Traditional Chinese, English, and Japanese**. It integrates 9 standardized cognitive paradigms, an interactive **Auto-Demo** mode in every module, and full offline installability, storing 100% of records and preferences in local IndexedDB.
 
@@ -32,8 +32,8 @@ A **Local-First, Zero-Backend** Progressive Web App (PWA) for cognitive and visu
 
 ### Working Memory & Sequence
 7. **Dual N-Back**: Preloaded Web Audio consonants (`C, H, K, L, Q, R, S, T`) paired with a 3×3 visual grid; 20 scored trials enforce 6 matches and 14 non-matches per channel with partial-credit scoring.
-8. **Corsi Block-Tapping Task**: Standardized PEBL asymmetric 9-block layout with random rotation/flipping, supporting Forward and Backward modes with a 2-Strike termination rule.
-9. **Rapid Serial Visual Presentation (RSVP)**: ORP-centered red focal alignment (`Intl.Segmenter` for Chinese/Japanese + 35% left offset for English), 7 built-in multilingual comprehension passages, and custom text mode.
+8. **Corsi Block-Tapping Task**: Asymmetric 9-block layout with random rotation/flipping, supporting Forward and Backward modes with a 2-Strike termination rule.
+9. **Rapid Serial Visual Presentation (RSVP)**: Center-aligned sequential presentation (`Intl.Segmenter` for Chinese/Japanese), 7 built-in multilingual comprehension passages, and custom text mode.
 
 ---
 

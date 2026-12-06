@@ -105,8 +105,22 @@ export const ZH_TW_MESSAGES: Messages = {
     updatePendingBanner: '偵測到新版應用程式，將於本輪測驗結算儲存後自動套用更新。',
     footerLocalDb: '本機 IndexedDB',
     footerOffline: '零後端離線運作',
+    aboutNoticeBtn: '關於／使用聲明',
     openMenu: '選單',
     closeMenu: '關閉導覽選單',
+  },
+  legal: {
+    modalTitle: '關於 VisioCortex 與使用聲明',
+    tabDisclaimer: '使用範圍與免責聲明',
+    tabLicenses: '第三方授權聲明',
+    nonClinicalTitle: '非臨床診斷或醫療工具',
+    nonClinicalBody:
+      'VisioCortex 是一般教育及練習工具，並非醫療診斷工具、正式心理測驗或臨床常模。本工具未經臨床效度驗證，不保證廣泛認知改善；如有健康疑慮請諮詢合格專業人員。感到不適請停止使用。',
+    scoreLimitsTitle: '訓練分數解讀限制',
+    scoreLimitsBody:
+      '分數僅反映本軟體當次任務表現，受熟悉程度、裝置硬體、環境與疲勞影響，不代表智力、疾病、視力或健康狀況。',
+    offlineNote: '本聲明與第三方授權資訊皆內建於本機離線套件，斷網狀態下亦可隨時查閱。',
+    licensesIntro: '以下為實際執行於本應用程式前端環境的第三方開源套件與授權聲明（完整清冊見倉庫 THIRD_PARTY_NOTICES.md 與 sbom.cdx.json）：',
   },
   dashboard: {
     title: '個人認知儀表板',
@@ -473,7 +487,7 @@ export const ZH_TW_MESSAGES: Messages = {
       quizTitle: '理解測驗（共 3 題）',
       submitQuiz: '送出測驗答案',
       runningHint: (idx, total, wpm) => `${idx} / ${total} · ${wpm} WPM · 按 Esc 暫停`,
-      demoProgress: (idx, total) => `示範進度 ${idx} / ${total} · 紅字為 ORP 對齊錨點`,
+      demoProgress: (idx, total) => `示範進度 ${idx} / ${total} · 中央置中呈現`,
       demoQuizTitle: '理解測驗範例（第 1 題）',
       demoCorrectBadge: '✓ 正解',
       summarySpeed: '閱讀速度',
@@ -483,7 +497,7 @@ export const ZH_TW_MESSAGES: Messages = {
       summaryModeQuiz: '內建理解測驗',
       summaryModeCustom: '自由貼文無題庫',
       demoIntro: (wpm) =>
-        `視線固定於中央「紅色 ORP 最佳辨識點」，詞彙將以 ${wpm} WPM 逐詞閃現（抑制默讀）`,
+        `視線輕放於畫面中央，詞彙將以 ${wpm} WPM 置中逐詞閃現（減少眼球掃視）`,
       demoStepLabelQuiz: '理解測驗',
       demoQuizCaption: '閱讀結束後，內建短文會出現 3 題理解測驗以評估閱讀吸收率',
       demoDoneBuiltin: '示範完成！自由切換 150～1000 WPM 與內建多語文章或自訂文本。',

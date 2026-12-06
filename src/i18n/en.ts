@@ -10,7 +10,7 @@ import type { Messages } from './types';
 export const EN_MESSAGES: Messages = {
   common: {
     brandTitle: 'Cognitive & Visual Trainer',
-    brandShort: 'NeuroPulse v2.2',
+    brandShort: 'VisioCortex v2.2',
     brandSubtitle: 'v2.2 · Clinical Studio',
     returnHome: 'Dashboard',
     startTraining: 'Start Training',
@@ -106,8 +106,22 @@ export const EN_MESSAGES: Messages = {
       'A new app version is ready and will apply automatically after this session finishes.',
     footerLocalDb: 'Local IndexedDB',
     footerOffline: 'Zero-Backend Offline',
+    aboutNoticeBtn: 'About / Notice',
     openMenu: 'Menu',
     closeMenu: 'Close navigation menu',
+  },
+  legal: {
+    modalTitle: 'About VisioCortex & Usage Notice',
+    tabDisclaimer: 'Disclaimer & Scope',
+    tabLicenses: 'Third-Party Licenses',
+    nonClinicalTitle: 'Not a Clinical or Diagnostic Instrument',
+    nonClinicalBody:
+      'VisioCortex is an educational practice tool, not a validated clinical assessment or diagnostic instrument. No clinical validation or general cognitive benefit is claimed. Consult a qualified professional for health concerns; stop if uncomfortable.',
+    scoreLimitsTitle: 'Score Interpretation Limits',
+    scoreLimitsBody:
+      'Scores describe performance on these tasks only and may vary with practice, device, environment, and fatigue. They do not measure intelligence, disease, eyesight, or overall health.',
+    offlineNote: 'This notice and third-party attributions are bundled locally for full offline PWA access.',
+    licensesIntro: 'The following third-party open-source packages execute in the client runtime (see THIRD_PARTY_NOTICES.md and sbom.cdx.json for the full inventory):',
   },
   dashboard: {
     title: 'Personal Cognitive Dashboard',
@@ -499,7 +513,7 @@ export const EN_MESSAGES: Messages = {
       quizTitle: 'Comprehension Quiz (3 Questions)',
       submitQuiz: 'Submit Quiz Answers',
       runningHint: (idx, total, wpm) => `${idx} / ${total} · ${wpm} WPM · Press Esc to pause`,
-      demoProgress: (idx, total) => `Demo ${idx} / ${total} · Red char = ORP anchor`,
+      demoProgress: (idx, total) => `Demo ${idx} / ${total} · Center-aligned`,
       demoQuizTitle: 'Quiz Preview (Question 1)',
       demoCorrectBadge: '✓ Correct',
       summarySpeed: 'Reading Speed',
@@ -509,7 +523,7 @@ export const EN_MESSAGES: Messages = {
       summaryModeQuiz: 'Built-in Quiz',
       summaryModeCustom: 'Custom Text (No Quiz)',
       demoIntro: (wpm) =>
-        `Fixate on the red ORP focal letter while words flash at ${wpm} WPM (reduces subvocalization)`,
+        `Keep your gaze centered while words flash sequentially at ${wpm} WPM (reduces eye saccades)`,
       demoStepLabelQuiz: 'Quiz Demo',
       demoQuizCaption:
         'Built-in passages conclude with 3 comprehension questions to verify retention',

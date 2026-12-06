@@ -10,7 +10,7 @@ import type { Messages } from './types';
 export const JA_MESSAGES: Messages = {
   common: {
     brandTitle: '視覚・脳認知トレーニング',
-    brandShort: 'NeuroPulse v2.2',
+    brandShort: 'VisioCortex v2.2',
     brandSubtitle: 'v2.2 · Clinical Studio',
     returnHome: 'ホームへ戻る',
     startTraining: 'トレーニング開始',
@@ -106,8 +106,22 @@ export const JA_MESSAGES: Messages = {
       '新しいバージョンを検出しました。セッション終了後に自動更新されます。',
     footerLocalDb: 'ローカル IndexedDB',
     footerOffline: 'サーバーレス完全オフライン',
+    aboutNoticeBtn: 'アプリ情報・免責事項',
     openMenu: 'メニュー',
     closeMenu: 'ナビゲーションを閉じる',
+  },
+  legal: {
+    modalTitle: 'VisioCortex について・免責事項',
+    tabDisclaimer: '使用範囲と免責事項',
+    tabLicenses: 'サードパーティライセンス',
+    nonClinicalTitle: '医療・臨床検査機器ではありません',
+    nonClinicalBody:
+      'VisioCortex は教育・練習用ツールであり、臨床的に検証された検査や診断機器ではありません。一般的な認知能力の向上は保証しません。健康上の懸念は専門家に相談し、不快感があれば使用を中止してください。',
+    scoreLimitsTitle: 'スコア解釈の制限',
+    scoreLimitsBody:
+      '得点は本アプリ内の課題成績のみを示し、練習、端末、環境、疲労の影響を受けます。知能、疾患、視力や健康状態を示すものではありません。',
+    offlineNote: '本免責事項およびサードパーティライセンス情報はオフライン PWA 内にも同梱されています。',
+    licensesIntro: 'クライアント実行環境に含まれるサードパーティ製オープンソースパッケージ一覧です（詳細は THIRD_PARTY_NOTICES.md および sbom.cdx.json をご参照ください）：',
   },
   dashboard: {
     title: 'パーソナル認知ダッシュボード',
@@ -491,7 +505,7 @@ export const JA_MESSAGES: Messages = {
       quizTitle: '読解確認テスト（全3問）',
       submitQuiz: '回答を送信',
       runningHint: (idx, total, wpm) => `${idx} / ${total} · ${wpm} WPM · Esc で一時停止`,
-      demoProgress: (idx, total) => `デモ進捗 ${idx} / ${total} · 赤文字が ORP 基準点`,
+      demoProgress: (idx, total) => `デモ進捗 ${idx} / ${total} · 中央揃え表示`,
       demoQuizTitle: '確認テスト例（第1問）',
       demoCorrectBadge: '✓ 正解',
       summarySpeed: '読書速度',
@@ -501,7 +515,7 @@ export const JA_MESSAGES: Messages = {
       summaryModeQuiz: '内蔵理解テスト',
       summaryModeCustom: '自由入力（問題なし）',
       demoIntro: (wpm) =>
-        `中央の「赤色 ORP 最適認識点」に視線を固定し、${wpm} WPM で単語を順に読みます`,
+        `画面中央に視線を軽く置き、${wpm} WPM で単語を順に読みます`,
       demoStepLabelQuiz: '理解テスト',
       demoQuizCaption: '内蔵文章では読了後に3問の理解度テストが出題されます',
       demoDoneBuiltin: 'デモ完了！150〜1000 WPM の速度調整や日・英・中テキスト切替が可能です。',
