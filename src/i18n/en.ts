@@ -106,8 +106,22 @@ export const EN_MESSAGES: Messages = {
       'A new app version is ready and will apply automatically after this session finishes.',
     footerLocalDb: 'Local IndexedDB',
     footerOffline: 'Zero-Backend Offline',
+    aboutNoticeBtn: 'About / Notice',
     openMenu: 'Menu',
     closeMenu: 'Close navigation menu',
+  },
+  legal: {
+    modalTitle: 'About NeuroPulse & Usage Notice',
+    tabDisclaimer: 'Disclaimer & Scope',
+    tabLicenses: 'Third-Party Licenses',
+    nonClinicalTitle: 'Not a Clinical or Diagnostic Instrument',
+    nonClinicalBody:
+      'NeuroPulse is an educational practice tool, not a validated clinical assessment or diagnostic instrument. No clinical validation or general cognitive benefit is claimed. Consult a qualified professional for health concerns; stop if uncomfortable.',
+    scoreLimitsTitle: 'Score Interpretation Limits',
+    scoreLimitsBody:
+      'Scores describe performance on these tasks only and may vary with practice, device, environment, and fatigue. They do not measure intelligence, disease, eyesight, or overall health.',
+    offlineNote: 'This notice and third-party attributions are bundled locally for full offline PWA access.',
+    licensesIntro: 'The following third-party open-source packages execute in the client runtime (see THIRD_PARTY_NOTICES.md and sbom.cdx.json for the full inventory):',
   },
   dashboard: {
     title: 'Personal Cognitive Dashboard',

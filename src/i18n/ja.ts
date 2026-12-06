@@ -106,8 +106,22 @@ export const JA_MESSAGES: Messages = {
       '新しいバージョンを検出しました。セッション終了後に自動更新されます。',
     footerLocalDb: 'ローカル IndexedDB',
     footerOffline: 'サーバーレス完全オフライン',
+    aboutNoticeBtn: 'アプリ情報・免責事項',
     openMenu: 'メニュー',
     closeMenu: 'ナビゲーションを閉じる',
+  },
+  legal: {
+    modalTitle: 'NeuroPulse について・免責事項',
+    tabDisclaimer: '使用範囲と免責事項',
+    tabLicenses: 'サードパーティライセンス',
+    nonClinicalTitle: '医療・臨床検査機器ではありません',
+    nonClinicalBody:
+      'NeuroPulse は教育・練習用ツールであり、臨床的に検証された検査や診断機器ではありません。一般的な認知能力の向上は保証しません。健康上の懸念は専門家に相談し、不快感があれば使用を中止してください。',
+    scoreLimitsTitle: 'スコア解釈の制限',
+    scoreLimitsBody:
+      '得点は本アプリ内の課題成績のみを示し、練習、端末、環境、疲労の影響を受けます。知能、疾患、視力や健康状態を示すものではありません。',
+    offlineNote: '本免責事項およびサードパーティライセンス情報はオフライン PWA 内にも同梱されています。',
+    licensesIntro: 'クライアント実行環境に含まれるサードパーティ製オープンソースパッケージ一覧です（詳細は THIRD_PARTY_NOTICES.md および sbom.cdx.json をご参照ください）：',
   },
   dashboard: {
     title: 'パーソナル認知ダッシュボード',

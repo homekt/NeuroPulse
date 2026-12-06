@@ -105,8 +105,22 @@ export const ZH_TW_MESSAGES: Messages = {
     updatePendingBanner: '偵測到新版應用程式，將於本輪測驗結算儲存後自動套用更新。',
     footerLocalDb: '本機 IndexedDB',
     footerOffline: '零後端離線運作',
+    aboutNoticeBtn: '關於／使用聲明',
     openMenu: '選單',
     closeMenu: '關閉導覽選單',
+  },
+  legal: {
+    modalTitle: '關於 NeuroPulse 與使用聲明',
+    tabDisclaimer: '使用範圍與免責聲明',
+    tabLicenses: '第三方授權聲明',
+    nonClinicalTitle: '非臨床診斷或醫療工具',
+    nonClinicalBody:
+      'NeuroPulse 是一般教育及練習工具，並非醫療診斷工具、正式心理測驗或臨床常模。本工具未經臨床效度驗證，不保證廣泛認知改善；如有健康疑慮請諮詢合格專業人員。感到不適請停止使用。',
+    scoreLimitsTitle: '訓練分數解讀限制',
+    scoreLimitsBody:
+      '分數僅反映本軟體當次任務表現，受熟悉程度、裝置硬體、環境與疲勞影響，不代表智力、疾病、視力或健康狀況。',
+    offlineNote: '本聲明與第三方授權資訊皆內建於本機離線套件，斷網狀態下亦可隨時查閱。',
+    licensesIntro: '以下為實際執行於本應用程式前端環境的第三方開源套件與授權聲明（完整清冊見倉庫 THIRD_PARTY_NOTICES.md 與 sbom.cdx.json）：',
   },
   dashboard: {
     title: '個人認知儀表板',

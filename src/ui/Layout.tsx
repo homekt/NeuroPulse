@@ -20,6 +20,7 @@ import {
 import type { ModuleId, SessionPhase } from '../core/types';
 import { useI18n } from '../i18n/context';
 import { db } from '../storage/db';
+import { LegalNoticeModal } from './LegalNoticeModal';
 
 export type ActiveRoute = 'dashboard' | ModuleId;
 
@@ -148,6 +149,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const [pendingUpdate, setPendingUpdate] = useState(false);
   const [manualDistractionFree, setManualDistractionFree] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => readInitialThemeMode());
   const [fontScale, setFontScale] = useState<UiFontScale>(() => readInitialFontScale());
 
@@ -420,6 +422,15 @@ export const Layout: React.FC<LayoutProps> = ({
                 );
               })}
             </div>
+            <button
+              type="button"
+              data-testid="btn-about-notice-sidebar"
+              onClick={() => setLegalModalOpen(true)}
+              className="btn-tactile w-full min-h-10 px-3 rounded-xl bg-[#f7f9fc] hover:bg-[#eceef1] border border-[#c4c6cf]/70 text-xs font-semibold text-brand-primary text-left flex items-center justify-between"
+            >
+              <span>{t.nav.aboutNoticeBtn}</span>
+              <span aria-hidden="true" className="text-[11px] text-[#74777f]">i</span>
+            </button>
             <div className="px-1 flex items-center justify-between text-[11px] font-medium text-[#74777f]">
               <span>{t.nav.footerLocalDb}</span>
               <span className="text-[#43655a] font-semibold">{t.nav.footerOffline}</span>
@@ -567,6 +578,15 @@ export const Layout: React.FC<LayoutProps> = ({
 
                 <button
                   type="button"
+                  data-testid="btn-about-notice"
+                  onClick={() => setLegalModalOpen(true)}
+                  className="btn-tactile min-h-12 px-3.5 rounded-xl bg-white hover:bg-[#f2f4f7] border border-[#c4c6cf]/80 text-xs font-semibold text-[#43474e]"
+                >
+                  {t.nav.aboutNoticeBtn}
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setManualDistractionFree(true)}
                   className="btn-tactile min-h-12 px-3.5 rounded-xl bg-white hover:bg-[#f2f4f7] border border-[#c4c6cf]/80 text-xs font-semibold text-[#43474e]"
                 >
@@ -602,6 +622,8 @@ export const Layout: React.FC<LayoutProps> = ({
           <div className="max-w-6xl mx-auto">{children}</div>
         </main>
       </div>
+
+      <LegalNoticeModal open={legalModalOpen} onClose={() => setLegalModalOpen(false)} />
     </div>
   );
 };

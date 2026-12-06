@@ -67,8 +67,20 @@ export interface Messages {
     readonly updatePendingBanner: string;
     readonly footerLocalDb: string;
     readonly footerOffline: string;
+    readonly aboutNoticeBtn: string;
     readonly openMenu: string;
     readonly closeMenu: string;
+  };
+  readonly legal: {
+    readonly modalTitle: string;
+    readonly tabDisclaimer: string;
+    readonly tabLicenses: string;
+    readonly nonClinicalTitle: string;
+    readonly nonClinicalBody: string;
+    readonly scoreLimitsTitle: string;
+    readonly scoreLimitsBody: string;
+    readonly offlineNote: string;
+    readonly licensesIntro: string;
   };
   readonly dashboard: {
     readonly title: string;
