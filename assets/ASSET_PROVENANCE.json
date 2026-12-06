@@ -8,155 +8,224 @@
     {
       "path": ".stitch/designs/arena.html",
       "gitBlob": "fab497a35b5804781415f8607bb169f844bbea24",
-      "source": "Stitch project metadata exists; original input and terms unverified",
+      "source": "Google Stitch project 6217187257833189550 / screen 4645a6f293994a3c9ed765266c5370c7 (commit ddcd26e)",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (Stitch ToS / prompt provenance unverified)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "d3875c046d97e107d798a5e4c28ab03c58b3586b96fe76d0cd6356aa0ac160f9",
+      "sizeBytes": 12906,
+      "format": "HTML",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": ".stitch/designs/arena.png",
       "gitBlob": "02fc24bfc79e9e3d0aa48963f2386ccda084f8b2",
-      "source": "Stitch project metadata exists; original input and terms unverified",
+      "source": "Google Stitch project 6217187257833189550 / screen 4645a6f293994a3c9ed765266c5370c7 (commit ddcd26e)",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (Stitch ToS / prompt provenance unverified)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "a99ce39daf205c42431ae3ceef2ded117da23bed33d0ce59ab16fc3d418fc850",
+      "sizeBytes": 191409,
+      "format": "PNG 2560x2048",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": ".stitch/designs/dashboard.html",
       "gitBlob": "55f4525fe65ae085ccf0fa7af6719652cf037b6d",
-      "source": "Stitch project metadata exists; original input and terms unverified",
+      "source": "Google Stitch project 6217187257833189550 / screen 04a0e09766e74305afcd1fd3fcb8b87c (commit ddcd26e)",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (Stitch ToS / prompt provenance unverified)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "59123845e78d3f2de956267804f425d81a59e84b4606ddd138f43c0a27259554",
+      "sizeBytes": 36482,
+      "format": "HTML",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": ".stitch/designs/dashboard.png",
       "gitBlob": "9e92824067b4a8ae0e34a81421e34b0ff6ca11f3",
-      "source": "Stitch project metadata exists; original input and terms unverified",
+      "source": "Google Stitch project 6217187257833189550 / screen 04a0e09766e74305afcd1fd3fcb8b87c (commit ddcd26e)",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (Stitch ToS / prompt provenance unverified)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "4e0d07c194b2804cae00db7c84f5ddbbd08a6a7d46504d3dae64c897346d8e2f",
+      "sizeBytes": 845199,
+      "format": "PNG 2560x3888",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": "public/audio/letters/C.wav",
       "gitBlob": "4e70392f578924dd19905eb11c0ce2ca7496d797",
-      "source": null,
+      "source": "Added in commit ddcd26e; no RIFF LIST/INFO metadata or TTS/voice-actor record",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (recommend replacing with self-recorded CC0 or verified permissive TTS)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "1ec1b802b9ed8c6a4dfcae810b13ed63147aeaa9f944ef688ddfacf3fc611117",
+      "sizeBytes": 33806,
+      "format": "WAV 16000Hz 1ch 16-bit PCM (no LIST metadata)",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": "public/audio/letters/H.wav",
       "gitBlob": "7a299107deac9ee1de9a4269f6323c42d9982f78",
-      "source": null,
+      "source": "Added in commit ddcd26e; no RIFF LIST/INFO metadata or TTS/voice-actor record",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (recommend replacing with self-recorded CC0 or verified permissive TTS)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "415b7035c1c79e043888078300b3a503ecf39079dd8c345d405f5cc88c6038d9",
+      "sizeBytes": 35406,
+      "format": "WAV 16000Hz 1ch 16-bit PCM (no LIST metadata)",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": "public/audio/letters/K.wav",
       "gitBlob": "4ac639b1eeaba23ce458771d5c9e5f8fc9f32ee1",
-      "source": null,
+      "source": "Added in commit ddcd26e; no RIFF LIST/INFO metadata or TTS/voice-actor record",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (recommend replacing with self-recorded CC0 or verified permissive TTS)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "371bb454a145858d5194f0b168c4ec26d26c9f912458106e735c89f363d1d615",
+      "sizeBytes": 32366,
+      "format": "WAV 16000Hz 1ch 16-bit PCM (no LIST metadata)",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": "public/audio/letters/L.wav",
       "gitBlob": "26a727f218d2d9ac3c8908bb612d1ad65a2dd2bc",
-      "source": null,
+      "source": "Added in commit ddcd26e; no RIFF LIST/INFO metadata or TTS/voice-actor record",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (recommend replacing with self-recorded CC0 or verified permissive TTS)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "c7000b56ecd96c53ea3f65cb04fe024574da055084f30ad16c1f2998314d83c7",
+      "sizeBytes": 33166,
+      "format": "WAV 16000Hz 1ch 16-bit PCM (no LIST metadata)",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": "public/audio/letters/Q.wav",
       "gitBlob": "2f8afa812049f134be3481741faac716171ba4ed",
-      "source": null,
+      "source": "Added in commit ddcd26e; no RIFF LIST/INFO metadata or TTS/voice-actor record",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (recommend replacing with self-recorded CC0 or verified permissive TTS)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "a69d9b7ff77dcb09709c2f1cff1d1aa4efeccaad9a39d4ee92a581f3e1d9be70",
+      "sizeBytes": 34606,
+      "format": "WAV 16000Hz 1ch 16-bit PCM (no LIST metadata)",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": "public/audio/letters/R.wav",
       "gitBlob": "658ba16ca363b847cdeba6d1dd0bd450bf20abcc",
-      "source": null,
+      "source": "Added in commit ddcd26e; no RIFF LIST/INFO metadata or TTS/voice-actor record",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (recommend replacing with self-recorded CC0 or verified permissive TTS)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "69d924b6600dc391b82ed2470d57266fbabcac39c777f27e422c24b332f426f2",
+      "sizeBytes": 33166,
+      "format": "WAV 16000Hz 1ch 16-bit PCM (no LIST metadata)",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": "public/audio/letters/S.wav",
       "gitBlob": "e9b8c5c5d9c84eeb254e32833b919d58c4371a7b",
-      "source": null,
+      "source": "Added in commit ddcd26e; no RIFF LIST/INFO metadata or TTS/voice-actor record",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (recommend replacing with self-recorded CC0 or verified permissive TTS)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "467b47cc0b33d4593265d2c0bd9b5da3bec6045eaed76f3bd3d939274746804c",
+      "sizeBytes": 35406,
+      "format": "WAV 16000Hz 1ch 16-bit PCM (no LIST metadata)",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": "public/audio/letters/T.wav",
       "gitBlob": "30d876b0e22e48ed2ece0713eba42327fb22d30e",
-      "source": null,
+      "source": "Added in commit ddcd26e; no RIFF LIST/INFO metadata or TTS/voice-actor record",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (recommend replacing with self-recorded CC0 or verified permissive TTS)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "3192291af910806bd01af8af04861a2fdd77959d8ee71728adad2971e3035087",
+      "sizeBytes": 32366,
+      "format": "WAV 16000Hz 1ch 16-bit PCM (no LIST metadata)",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": "public/icons/icon-192.png",
       "gitBlob": "c856be5095ec8c0462bda06c5177b217ee46f322",
-      "source": null,
+      "source": "Added in commit ddcd26e; no generator metadata or source SVG in repo",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (recommend replacing with original repo-generated SVG->PNG icon)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "642cc2f9ec06b9475eb02b4155068f4503061ceb256ad727b393751d709ebb5f",
+      "sizeBytes": 1390,
+      "format": "PNG 192x192",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": "public/icons/icon-512.png",
       "gitBlob": "2b0777588aabae720ceec4909ad244d0fdc0104e",
-      "source": null,
+      "source": "Added in commit ddcd26e; no generator metadata or source SVG in repo",
       "author": null,
-      "license": null,
+      "license": "UNVERIFIED (recommend replacing with original repo-generated SVG->PNG icon)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "e20d21dad8019c68952e0c9aea08741cea3c8c1503b27fb84fe3f07926637a8e",
+      "sizeBytes": 6987,
+      "format": "PNG 512x512",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": "src/modules/corsi/engine.ts",
       "gitBlob": "608fc4474453f0c808ee632363f1a52d8aa17d08",
-      "source": null,
+      "source": "Normalized [0..1] 9-point coords in commit ddcd26e; verified NOT matching PEBL corsi.pbl / Kessels (2000) mm coords",
       "author": null,
-      "license": null,
+      "license": "Repo code (clean-room history UNVERIFIED)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "331379732430e48af73da45211c2ad6dd2e4fece44b0e732391b5254905106e8",
+      "sizeBytes": 4283,
+      "format": "TypeScript",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": "src/modules/rsvp/engine.ts",
       "gitBlob": "759296c711a5c984734fcebc34a28a8d24d80162",
-      "source": null,
+      "source": "Inline trilingual passages & 15 MCQs added in commit ddcd26e/f7f6b9e",
       "author": null,
-      "license": null,
+      "license": "Repo code (originality/author record UNVERIFIED)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "718cc20d106aacc57862d6161504814749a1d5920eb411d07f853f27fdf0e4ac",
+      "sizeBytes": 11664,
+      "format": "TypeScript",
+      "verifiedDate": "2026-12-06"
     },
     {
       "path": "src/modules/sdmt/View.tsx",
       "gitBlob": "a5e8eb3f479817a8f18cf4c7e6956d384847ad0d",
-      "source": null,
+      "source": "12 basic SVG geometric primitives (circle, triangle, square, diamond, cross, star, hexagon, ring, chevron, hourglass, crescent, trapezoid)",
       "author": null,
-      "license": null,
+      "license": "Repo code (clean-room history UNVERIFIED)",
       "commercialRedistribution": "UNVERIFIED",
-      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission"
+      "evidenceRequired": "Author/source, applicable license or creation record and redistribution permission",
+      "sha256": "3d02ea9de8f0af6c44e1acd8f9f7c728db38c1fb1c5019f6cb2c44160ad3d69f",
+      "sizeBytes": 19803,
+      "format": "TypeScript/SVG",
+      "verifiedDate": "2026-12-06"
     }
-  ]
+  ],
+  "verificationDate": "2026-12-06"
 }
