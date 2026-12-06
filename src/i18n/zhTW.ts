@@ -110,12 +110,12 @@ export const ZH_TW_MESSAGES: Messages = {
     closeMenu: '關閉導覽選單',
   },
   legal: {
-    modalTitle: '關於 NeuroPulse 與使用聲明',
+    modalTitle: '關於 VisioCortex 與使用聲明',
     tabDisclaimer: '使用範圍與免責聲明',
     tabLicenses: '第三方授權聲明',
     nonClinicalTitle: '非臨床診斷或醫療工具',
     nonClinicalBody:
-      'NeuroPulse 是一般教育及練習工具，並非醫療診斷工具、正式心理測驗或臨床常模。本工具未經臨床效度驗證，不保證廣泛認知改善；如有健康疑慮請諮詢合格專業人員。感到不適請停止使用。',
+      'VisioCortex 是一般教育及練習工具，並非醫療診斷工具、正式心理測驗或臨床常模。本工具未經臨床效度驗證，不保證廣泛認知改善；如有健康疑慮請諮詢合格專業人員。感到不適請停止使用。',
     scoreLimitsTitle: '訓練分數解讀限制',
     scoreLimitsBody:
       '分數僅反映本軟體當次任務表現，受熟悉程度、裝置硬體、環境與疲勞影響，不代表智力、疾病、視力或健康狀況。',

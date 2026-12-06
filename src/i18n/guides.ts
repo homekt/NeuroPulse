@@ -134,10 +134,10 @@ export const MODULE_GUIDES_EN: Record<ModuleId, ModuleGuide> = {
     title: '9. Rapid Serial Visual Presentation (RSVP)',
     domain: 'Working Memory & Sequence',
     principle:
-      'Locks each word to a fixed focal point on screen to eliminate eye saccades and regressions. Characters align around the Optimal Recognition Point (ORP: 35% from left for English, centered for CJK/Japanese) in red, with automatic punctuation pauses (1.4× comma, 2.0× sentence end).',
+      'Displays each word centered sequentially on screen to reduce eye saccades and regressions, with automatic punctuation pauses (1.4× comma, 2.0× sentence end). Note that comprehension may decline at higher speeds.',
     methods: [
       'Select a built-in passage (with a 3-question comprehension quiz) or paste/upload custom text, and adjust target speed (150–1000 WPM).',
-      'Press "Start Reading" and keep your eyes resting gently on the red ORP letter as tokens stream past (Esc pauses anytime).',
+      'Press "Start Reading" and keep your eyes resting gently on the centered display as tokens stream past (Esc pauses anytime).',
       'Built-in passages conclude with a 3-question quiz; custom text records accuracy explicitly as N/A — No Quiz.',
     ],
     metricExplanation:
@@ -272,10 +272,10 @@ export const MODULE_GUIDES_JA: Record<ModuleId, ModuleGuide> = {
     title: '9. 高速逐次視覚提示（RSVP 速読）',
     domain: 'ワーキングメモリ・系列',
     principle:
-      '単語を画面の固定位置に1つずつ表示することで、通常の読書で発生する眼球跳躍（サッケード）と逆行視線を削減します。英語は左寄り35%、中国語・日本語は中央の最適認識点（ORP）を赤字固定し、読点（1.4倍）・句点（2.0倍）で自動的に間を取ります。',
+      '単語を画面中央に1つずつ逐次表示することで、通常の読書で発生する眼球跳躍（サッケード）と逆行視線を抑え、読点（1.4倍）・句点（2.0倍）で自動的に間を取ります（高速提示では理解率が低下する場合があります）。',
     methods: [
       '「内蔵問題集（読了後3問テスト付き）」または「自由入力／テキスト読込」を選び、目標速度（150〜1000 WPM）を設定します。',
-      '「速読開始」を押し、中央の赤色 ORP 文字に視線を軽く置いて語彙の流れを読み取ります（Esc で一時停止可）。',
+      '「速読開始」を押し、画面中央の語彙の流れに視線を軽く置いて読み取ります（Esc で一時停止可）。',
       '内蔵文章は読了後に3問テストを実施し、自由入力モードでは正答率が明示的に「N/A — 問題なし」と記録されます。',
     ],
     metricExplanation:

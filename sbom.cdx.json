@@ -6,7 +6,7 @@
     "component": {
       "type": "application",
       "bom-ref": "root",
-      "name": "cognitive-trainer-pwa",
+      "name": "visiocortex-pwa",
       "version": "2.2.0"
     },
     "properties": [

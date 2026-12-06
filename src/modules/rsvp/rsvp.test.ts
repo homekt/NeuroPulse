@@ -1,8 +1,8 @@
 /**
  * 程式名稱：rsvp.test.ts
  * 生成日期：2026-12-05
- * 生成時間：15:56
- * 程式用途：驗證 RSVP ORP 對齊、標點延時倍數、5 篇內建題庫與自由貼文 accuracy===null 規則
+ * 更新日期：2026-12-06
+ * 程式用途：驗證 RSVP 置中詞彙切分、標點延時倍數、5 篇內建題庫與自由貼文 accuracy===null 規則
  */
 
 import { describe, expect, it } from 'vitest';
@@ -15,14 +15,13 @@ import {
 } from './engine';
 
 describe('RSVP Speed Reader Engine', () => {
-  it('computes ORP indices and punctuation delay multipliers accurately', () => {
-    const en = buildRsvpToken('reading', false);
-    expect(en.orpIndex).toBe(Math.floor(7 * 0.35)); // 2 -> 'a'
-    expect(en.orpChar).toBe('a');
+  it('builds center-aligned tokens and computes punctuation delay multipliers accurately', () => {
+    const en = buildRsvpToken('reading');
+    expect(en.text).toBe('reading');
+    expect(en.durationMultiplier).toBe(1.0);
 
-    const zh = buildRsvpToken('工作記憶', true);
-    expect(zh.orpIndex).toBe(2);
-    expect(zh.orpChar).toBe('記');
+    const zh = buildRsvpToken('工作記憶');
+    expect(zh.text).toBe('工作記憶');
 
     // At 300 WPM, base = 200ms
     expect(computeTokenDurationMs('hello', 300)).toBe(200);

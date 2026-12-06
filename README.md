@@ -1,6 +1,6 @@
 [繁體中文](./README.md) | [English](./README.en.md) | [日本語](./README.ja.md)
 
-# NeuroPulse · 視覺與大腦認知訓練工具 PWA（v2.2）
+# VisioCortex · 視覺與大腦認知訓練工具 PWA（v2.2）
 
 **線上體驗網址（GitHub Pages）：** https://homekt.github.io/NeuroPulse/
 
@@ -33,7 +33,7 @@
 ### 工作記憶與序列
 7. **雙重 N-Back（Dual N-Back）**：Web Audio 預載 8 個抗混淆輔音（C, H, K, L, Q, R, S, T）與 3×3 視覺格，20 計分題精確配置雙通道 6 匹配 / 14 非匹配與部分給分。
 8. **科西積木點擊測驗（Corsi Block）**：獨立正規化非對稱 9 方塊座標（含隨機旋轉／翻轉），支援順向／逆向與 2-Strike 終止規則。
-9. **快速序列視覺呈現（RSVP）**：繁中／日語 `Intl.Segmenter` 與英文 ORP（最佳辨識點）紅字居中對齊，內建 7 篇繁中／英／日短文理解測驗與自由貼文模式。
+9. **快速序列視覺呈現（RSVP）**：繁中／日語 `Intl.Segmenter` 斷詞與標準置中序列呈現，內建 7 篇繁中／英／日短文理解測驗與自由貼文模式。
 
 ---
 

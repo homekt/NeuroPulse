@@ -14,9 +14,9 @@ const FONT_SCALE_STORAGE_KEY = 'ct-font-scale';
 const LOCALE_STORAGE_KEY = 'ct-locale';
 
 const LOCALE_TITLES: Record<Locale, string> = {
-  'zh-TW': 'NeuroPulse · 視覺與大腦認知訓練 PWA',
-  en: 'NeuroPulse · Cognitive & Visual Trainer PWA',
-  ja: 'NeuroPulse · 視覚・脳認知トレーニング PWA',
+  'zh-TW': 'VisioCortex · 視覺與大腦認知訓練 PWA',
+  en: 'VisioCortex · Cognitive & Visual Trainer PWA',
+  ja: 'VisioCortex · 視覚・脳認知トレーニング PWA',
 };
 
 export function readInitialThemeMode(): ThemeMode {

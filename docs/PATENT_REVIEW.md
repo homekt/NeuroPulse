@@ -30,17 +30,20 @@
 
 ---
 
-## 二、RSVP / ORP 逐項技術比對表（Claim Chart 初篩）
+## 二、RSVP / ORP 逐項技術比對表與迴避實作狀態
 
-比對標的：**US8903174B2** 核心技術特徵（依據公開說明書與獨立項概念摘要，**非逐字官方權項核對**）對照 NeuroPulse 實作（[src/modules/rsvp/engine.ts](file:///C:/Users/user/Documents/NeuroPulse/src/modules/rsvp/engine.ts) 與 [src/modules/rsvp/View.tsx](file:///C:/Users/user/Documents/NeuroPulse/src/modules/rsvp/View.tsx)）。
+比對標的：**US8903174B2** 核心技術特徵（依據公開說明書與獨立項概念摘要，**非逐字官方權項核對**）對照 VisioCortex 現行實作（[src/modules/rsvp/engine.ts](file:///C:/Users/user/Documents/NeuroPulse/src/modules/rsvp/engine.ts) 與 [src/modules/rsvp/View.tsx](file:///C:/Users/user/Documents/NeuroPulse/src/modules/rsvp/View.tsx)）。
 
-| 比對項目 | US8903174B2 公開技術特徵摘要 | NeuroPulse 現行實作證據 | 比對觀察 |
+> [!NOTE]
+> **已於 2026-12-06 依專案負責人決策完成專利迴避設計（方案 A：標準置中 RSVP）**：已移除 `buildRsvpToken` 之 ORP 偏左計算、`View.tsx` 之固定 ORP 偏移對齊及紅色 ORP 字元標記，改採傳統詞彙整體置中呈現。
+
+| 比對項目 | US8903174B2 公開技術特徵摘要 | VisioCortex 迴避後實作證據 | 迴避後比對觀察 |
 |---|---|---|---|
-| **1. 序列文字呈現（RSVP）** | 於電子顯示器上逐詞序列顯示文字 | `tokenizeRsvpText()`（`engine.ts:270-296`）切分詞彙，`View.tsx:561-571` 逐詞渲染 | **重疊**（基礎 RSVP 概念早於 2012 年存在，單獨此項非差異點） |
-| **2. 計算最佳辨識位置（ORP）** | 依詞長計算最佳辨識字元位置 | `buildRsvpToken()`（`engine.ts:251-268`）：非 CJK 取 `Math.floor(chars.length * 0.35)`，CJK 取 `Math.floor(chars.length / 2)` | **潛在重疊**（與偏左比例計算 ORP 特徵高度相似） |
-| **3. 固定螢幕位置對齊 ORP** | 依 ORP 動態左右偏移詞彙，使每個詞的 ORP 固定於顯示區同一水平位置 | `View.tsx:563-567`（及 Demo `519-523`）：以兩側等寬 `flex-1`（`left` 右對齊、`right` 左對齊）將 `orpChar` 鎖定於正中央固定座標 | **高度潛在重疊**（此為 Spritz 專利族核心差異化特徵） |
-| **4. 視覺標記 ORP 字元** | 以明顯顏色（如紅色）標記 ORP 位置以輔助定錨 | `View.tsx:521, 565`：`<span className="text-[#ba1a1a] ...">{currentToken.orpChar}</span>`（紅色標記） | **潛在重疊** |
-| **5. 依標點／詞彙調整顯示時間** | 依詞長或標點調整序列呈現延時 | `computeDurationMultiplier()`（`engine.ts:238-243`）：句末標點 `2.0x`、分句標點 `1.4x` | **潛在重疊**（需對照從屬項確認） |
+| **1. 序列文字呈現（RSVP）** | 於電子顯示器上逐詞序列顯示文字 | `tokenizeRsvpText()`（`engine.ts`）切分詞彙，`View.tsx` 逐詞置中渲染 | 基礎 RSVP 概念早於 2012 年存在（非專利差異點） |
+| **2. 計算最佳辨識位置（ORP）** | 依詞長計算最佳辨識字元位置 | **已移除**（`RsvpToken` 僅保留 `text` 與 `durationMultiplier`） | **已消除該技術元素** |
+| **3. 固定螢幕位置對齊 ORP** | 依 ORP 動態左右偏移詞彙，使 ORP 固定於同一水平位置 | **已移除**（改採 `text-center` 整體詞彙置中） | **已消除核心差異化特徵** |
+| **4. 視覺標記 ORP 字元** | 以明顯顏色（如紅色）標記 ORP 位置 | **已移除**（統一以一般前景文字色顯示） | **已消除該技術元素** |
+| **5. 依標點／詞彙調整顯示時間** | 依詞長或標點調整序列呈現延時 | `computeDurationMultiplier()`：句末標點 `2.0x`、分句標點 `1.4x` | 僅保留傳統標點停頓；獨立項缺失上述 ORP 必要元素 |
 
 ### 確認與未確認邊界
 

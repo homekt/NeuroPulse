@@ -516,10 +516,8 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
 
         {demoState !== 'idle' && demoQuizStage === 'reading' && currentDemoToken && (
           <div className="h-48 rounded-2xl border border-[#c4c6cf]/70 bg-[#f7f9fc] flex flex-col items-center justify-center px-4 select-none">
-            <div className="w-full max-w-md flex items-center text-3xl sm:text-4xl font-bold font-mono">
-              <span className="flex-1 text-right text-[#191c1e]">{currentDemoToken.left}</span>
-              <span className="text-[#ba1a1a] px-0.5 shrink-0">{currentDemoToken.orpChar}</span>
-              <span className="flex-1 text-left text-[#191c1e]">{currentDemoToken.right}</span>
+            <div className="w-full max-w-md text-center text-3xl sm:text-4xl font-bold font-mono text-[#191c1e]">
+              {currentDemoToken.text}
             </div>
             <div className="mt-5 text-xs font-medium text-[#74777f] tabular-nums">
               {mr.demoProgress(demoTokenIdx + 1, demoTokens.length)}
@@ -560,10 +558,8 @@ export const RsvpView: React.FC<RsvpViewProps> = ({
 
         {phase === 'RUNNING' && !inQuiz && currentToken && (
           <div className="h-48 rounded-2xl border border-[#c4c6cf]/70 bg-[#f7f9fc] flex flex-col items-center justify-center px-4 select-none">
-            <div className="w-full max-w-md flex items-center text-3xl sm:text-4xl font-bold font-mono">
-              <span className="flex-1 text-right text-[#191c1e]">{currentToken.left}</span>
-              <span className="text-[#ba1a1a] px-0.5 shrink-0">{currentToken.orpChar}</span>
-              <span className="flex-1 text-left text-[#191c1e]">{currentToken.right}</span>
+            <div className="w-full max-w-md text-center text-3xl sm:text-4xl font-bold font-mono text-[#191c1e]">
+              {currentToken.text}
             </div>
             <div className="mt-5 text-xs font-medium text-[#74777f] tabular-nums">
               {mr.runningHint(tokenIdx + 1, tokens.length, wpm)}

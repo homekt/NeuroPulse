@@ -7,10 +7,6 @@
 
 export interface RsvpToken {
   text: string;
-  orpIndex: number;
-  left: string;
-  orpChar: string;
-  right: string;
   durationMultiplier: number;
 }
 
@@ -248,21 +244,9 @@ export function computeTokenDurationMs(tokenText: string, wpm: number): number {
   return baseMs * computeDurationMultiplier(tokenText);
 }
 
-export function buildRsvpToken(text: string, isCjk: boolean): RsvpToken {
-  const chars = Array.from(text);
-  const orpIndex =
-    chars.length <= 1
-      ? 0
-      : isCjk
-        ? Math.floor(chars.length / 2)
-        : Math.floor(chars.length * 0.35);
-
+export function buildRsvpToken(text: string): RsvpToken {
   return {
     text,
-    orpIndex,
-    left: chars.slice(0, orpIndex).join(''),
-    orpChar: chars[orpIndex] ?? '',
-    right: chars.slice(orpIndex + 1).join(''),
     durationMultiplier: computeDurationMultiplier(text),
   };
 }
@@ -286,13 +270,13 @@ export function tokenizeRsvpText(text: string): RsvpToken[] {
         rawTokens.push(s);
       }
     }
-    return rawTokens.map((tok) => buildRsvpToken(tok, true));
+    return rawTokens.map((tok) => buildRsvpToken(tok));
   }
 
   return trimmed
     .split(/\s+/)
     .filter((w) => w.length > 0)
-    .map((tok) => buildRsvpToken(tok, /[\u3040-\u30ff\u4e00-\u9fff]/.test(tok)));
+    .map((tok) => buildRsvpToken(tok));
 }
 
 export interface RsvpSummaryInput {

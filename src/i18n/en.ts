@@ -10,7 +10,7 @@ import type { Messages } from './types';
 export const EN_MESSAGES: Messages = {
   common: {
     brandTitle: 'Cognitive & Visual Trainer',
-    brandShort: 'NeuroPulse v2.2',
+    brandShort: 'VisioCortex v2.2',
     brandSubtitle: 'v2.2 · Clinical Studio',
     returnHome: 'Dashboard',
     startTraining: 'Start Training',
@@ -111,12 +111,12 @@ export const EN_MESSAGES: Messages = {
     closeMenu: 'Close navigation menu',
   },
   legal: {
-    modalTitle: 'About NeuroPulse & Usage Notice',
+    modalTitle: 'About VisioCortex & Usage Notice',
     tabDisclaimer: 'Disclaimer & Scope',
     tabLicenses: 'Third-Party Licenses',
     nonClinicalTitle: 'Not a Clinical or Diagnostic Instrument',
     nonClinicalBody:
-      'NeuroPulse is an educational practice tool, not a validated clinical assessment or diagnostic instrument. No clinical validation or general cognitive benefit is claimed. Consult a qualified professional for health concerns; stop if uncomfortable.',
+      'VisioCortex is an educational practice tool, not a validated clinical assessment or diagnostic instrument. No clinical validation or general cognitive benefit is claimed. Consult a qualified professional for health concerns; stop if uncomfortable.',
     scoreLimitsTitle: 'Score Interpretation Limits',
     scoreLimitsBody:
       'Scores describe performance on these tasks only and may vary with practice, device, environment, and fatigue. They do not measure intelligence, disease, eyesight, or overall health.',
