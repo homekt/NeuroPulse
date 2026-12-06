@@ -1,42 +1,60 @@
 # 第三方依賴與通知清冊
 
-基準：NeuroPulse v2.2 / b6f43c5d3c8b26c36b8ac6350ac45216aadf1246；2026-12-06。
+基準：NeuroPulse v2.2 / `b6f43c5d3c8b26c36b8ac6350ac45216aadf1246`；驗證日期：2026-12-06。
 
-由 package-lock.json（Git blob 74c1e14b29aee2591f39a48e6fb4f233b61265df）產生，573 個鎖定安裝路徑，含開發與平台選用套件。下表僅為套件宣告，不是完整授權文本或權利人通知。
+由 `package-lock.json`（Git blob `74c1e14b29aee2591f39a48e6fb4f233b61265df`）經 `npm ci` 安裝後實地核對（共 573 個鎖定安裝路徑，Windows 環境實際安裝 459 個、其餘 114 個為跨平台選用原生二進位套件）。本文件已於 2026-12-06 完成執行階段（Runtime）套件之實際 `LICENSE` 與 `NOTICE` 檔案核對。
 
-| 宣告授權 | 數量 |
-|---|---:|
-| MIT | 503 |
-| ISC | 18 |
-| MIT-0 | 1 |
-| BlueOak-1.0.0 | 9 |
-| Apache-2.0 | 14 |
-| 0BSD | 1 |
-| CC-BY-4.0 | 1 |
-| BSD-2-Clause | 6 |
-| BSD-3-Clause | 6 |
-| MPL-2.0 | 12 |
-| Unlicense | 1 |
-| (MIT OR CC0-1.0) | 1 |
+## 一、產品執行階段（Runtime / 實際打包進 `dist/`）依賴
 
-| 直接依賴 | 版本 | 宣告授權 |
-|---|---|---|
-| d3-delaunay | 6.0.4 | ISC |
-| dexie | 4.4.7 | Apache-2.0 |
-| react | 19.3.1 | MIT |
-| react-dom | 19.3.1 | MIT |
-| @playwright/test | 1.65.2 | Apache-2.0 |
-| @tailwindcss/vite | 4.3.5 | MIT |
-| @types/d3-delaunay | 6.0.4 | MIT |
-| @types/react | 19.3.3 | MIT |
-| @types/react-dom | 19.3.0 | MIT |
-| @vitejs/plugin-react | 4.7.0 | MIT |
-| fake-indexeddb | 6.2.9 | Apache-2.0 |
-| jsdom | 25.0.1 | MIT |
-| tailwindcss | 4.3.5 | MIT |
-| typescript | 5.6.3 | Apache-2.0 |
-| vite | 6.4.6 | MIT |
-| vite-plugin-pwa | 0.21.2 | MIT |
-| vitest | 2.1.9 | MIT |
+以下 7 項套件會實際打包或執行於使用者端瀏覽器中，**均允許免費商業使用與再散布**（須保留對應授權聲明與 `NOTICE`）：
 
-完整逐項清單見 sbom.cdx.json。缺少授權欄位：無。不得將缺值視為免費商用。發布前使用 npm ci 安裝精確版本，蒐集實際 LICENSE、NOTICE、著作權聲明與第三方資料授權，識別 bundle、PWA precache、開發工具中實際再散布項目；特別確認 MPL-2.0 的檔案級義務、CC-BY-4.0 的標示義務與 Apache-2.0 的 NOTICE 要求。此步尚未完成，不能視為授權清權。
+| 套件名稱 | 版本 | 宣告授權 | 實際檔案驗證 | 商業使用／再散布義務 |
+|---|---|---|---|---|
+| `react` | 19.3.1 | MIT | `LICENSE` 已驗證 | 允許商用；須保留版權與 MIT 授權聲明 |
+| `react-dom` | 19.3.1 | MIT | `LICENSE` 已驗證 | 允許商用；須保留版權與 MIT 授權聲明 |
+| `scheduler` | 0.28.0 | MIT | `LICENSE` 已驗證 | 允許商用；須保留版權與 MIT 授權聲明 |
+| `d3-delaunay` | 6.0.4 | ISC | `LICENSE` 已驗證 | 允許商用；須保留版權與 ISC 授權聲明 |
+| `delaunator` | 5.1.0 | ISC | `LICENSE` 已驗證 | 允許商用；須保留版權與 ISC 授權聲明 |
+| `robust-predicates` | 3.0.3 | Unlicense | `LICENSE` 已驗證 | 允許商用（公眾領域貢獻，無保留條款） |
+| `dexie` | 4.4.7 | Apache-2.0 | `LICENSE` + `NOTICE` 已驗證 | 允許商用；須保留 `LICENSE` 與下方 `NOTICE` 歸屬聲明 |
+
+註：生產建置時 `vite-plugin-pwa`（MIT）亦會於 `dist/` 產生 Workbox Service Worker 執行碼（Google LLC，MIT 授權）。
+
+### Apache-2.0 必要 NOTICE 歸屬（Runtime）
+
+```text
+Dexie.js
+Copyright (c) 2014-2017 David Fahlander
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at http://www.apache.org/licenses/LICENSE-2.0
+```
+
+## 二、開發／建置／測試依賴特殊授權查核（不打包進入 `dist/`）
+
+| 授權類型 | 鎖定數量 | 代表套件 | 實際用途與義務評估 |
+|---|---:|---|---|
+| **MPL-2.0** | 12 | `lightningcss` 1.33.0 及 11 個平台原生二進位套件 | 僅於建置期由 `@tailwindcss/vite` 編譯 CSS 使用，**未打包進入 `dist/`**。未修改其原始碼且未再散布其二進位檔，無檔案級揭露觸發。 |
+| **CC-BY-4.0** | 1 | `caniuse-lite` 1.0.30001830 | 僅於建置期供 `browserslist` 查詢瀏覽器相容性使用，**未打包進入 `dist/`**。若未來將其資料納入前端產物，須依 CC-BY-4.0 標示來源與授權。 |
+| **Apache-2.0** | 14 | `dexie`（Runtime，見上）、`typescript`、`@playwright/test`、`playwright`、`playwright-core`（含 Microsoft / Puppeteer `NOTICE`）、`fake-indexeddb` 等 | 除 `dexie` 外皆為開發／測試工具，未打包進入 `dist/`。 |
+| **BlueOak-1.0.0** | 9 | `glob`、`minimatch`、`lru-cache` 等 | 皆為開發工具鏈依賴，允許免費商業使用。 |
+| **0BSD / Unlicense / (MIT OR CC0-1.0)** | 3 | `tslib` (0BSD)、`robust-predicates` (Unlicense)、`type-fest` (MIT OR CC0-1.0) | 皆為寬鬆授權，允許免費商業使用。 |
+
+## 三、全鎖定清單授權統計（`package-lock.json` 共 573 項）
+
+| 宣告授權 | 數量 | 備註 |
+|---|---:|---|
+| MIT | 503 | 包含 `react`、`react-dom`、`vite`、`vitest`、`tailwindcss` 等 |
+| ISC | 18 | 包含 `d3-delaunay`、`delaunator` |
+| Apache-2.0 | 14 | 含 1 項 Runtime（`dexie`） |
+| MPL-2.0 | 12 | 皆為 `lightningcss` 建置期工具 |
+| BlueOak-1.0.0 | 9 | 皆為開發期工具 |
+| BSD-2-Clause | 6 | 開發期工具 |
+| BSD-3-Clause | 6 | 開發期工具 |
+| MIT-0 | 1 | 開發期工具 |
+| 0BSD | 1 | 開發期工具 |
+| CC-BY-4.0 | 1 | `caniuse-lite`（僅建置期） |
+| Unlicense | 1 | `robust-predicates`（Runtime） |
+| (MIT OR CC0-1.0) | 1 | `type-fest`（開發期） |
+
+完整逐項組件清單、SHA-512/SHA-256 完整性雜湊與依賴關係圖見 [sbom.cdx.json](sbom.cdx.json)。驗證指令：`npm run governance:verify`。

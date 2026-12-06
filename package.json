@@ -8,7 +8,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "sbom:generate": "node scripts/sbom-governance.mjs generate",
+    "sbom:verify": "node scripts/sbom-governance.mjs verify",
+    "governance:verify": "node scripts/sbom-governance.mjs verify"
   },
   "dependencies": {
     "d3-delaunay": "6.0.4",
