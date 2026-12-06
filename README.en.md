@@ -2,7 +2,7 @@
 
 # VisioCortex · Cognitive & Visual Trainer PWA (v2.2)
 
-**Live Demo (GitHub Pages):** https://homekt.github.io/NeuroPulse/
+**Live Demo (GitHub Pages):** https://homekt.github.io/VisioCortex/
 
 A **Local-First, Zero-Backend** Progressive Web App (PWA) for cognitive and visual training with instant switching across **Traditional Chinese, English, and Japanese**. It integrates 9 standardized cognitive paradigms, an interactive **Auto-Demo** mode in every module, and full offline installability, storing 100% of records and preferences in local IndexedDB.
 

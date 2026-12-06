@@ -36,7 +36,7 @@ jobs:
 
       - name: Build production PWA for GitHub Pages
         env:
-          VITE_BASE_PATH: /NeuroPulse/
+          VITE_BASE_PATH: /VisioCortex/
         run: npm run build
 
       - name: Configure Pages

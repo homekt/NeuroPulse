@@ -37,4 +37,4 @@
 
 - **已執行決策**：依專案負責人指示，產品已由 `NeuroPulse` 更名為 **`VisioCortex`**，以避開 App Store 同名認知訓練應用「NeuroPulse - Train Your Brain」（ID: `6804218649`）。
 - **初篩結果（2026-12-06）**：於 Apple App Store、Google Play 與公開網頁搜尋 `VisioCortex`，未發現同名主流消費級認知訓練 App 或明顯註冊商標衝突；**若未來計畫商業發行，仍建議於目標法域補執行正式官方資料庫檢索**。
-- **GitHub Repository 備註**：遠端倉庫名稱（`homekt/NeuroPulse`）須由倉庫擁有者於 GitHub Settings 手動重新命名。
+- **GitHub Repository 備註**：遠端倉庫已依專案負責人指示同步更名為 `homekt/VisioCortex`。

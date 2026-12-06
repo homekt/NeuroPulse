@@ -2,7 +2,7 @@
 
 # VisioCortex · 視覚・脳認知トレーニング PWA（v2.2）
 
-**オンライン体験ページ（GitHub Pages）：** https://homekt.github.io/NeuroPulse/
+**オンライン体験ページ（GitHub Pages）：** https://homekt.github.io/VisioCortex/
 
 **オフラインファースト（Local-First）・ゼロバックエンド（Zero-Backend）** 設計の多言語プログレッシブウェブアプリ（PWA）です。**繁體中文・English・日本語** の即時切り替えに対応し、9種類の標準化された視覚・脳認知トレーニングと全モジュール共通の **自動操作デモ（Auto-Demo）** を搭載しています。すべての記録と設定はローカルの IndexedDB に100%保存されます。
 
