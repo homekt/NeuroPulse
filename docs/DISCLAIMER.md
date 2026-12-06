@@ -8,6 +8,8 @@ English: VisioCortex is an educational practice tool, not a validated clinical a
 
 日本語：VisioCortex は教育・練習用ツールであり、臨床的に検証された検査や診断機器ではありません。得点は本アプリ内の課題成績のみを示し、練習、端末、環境、疲労の影響を受けます。一般的な認知能力の向上は保証しません。健康上の懸念は専門家に相談し、不快感があれば使用を中止してください。
 
+Español: VisioCortex es una herramienta educativa de práctica, no una evaluación clínica validada ni un instrumento de diagnóstico. Las puntuaciones describen únicamente el rendimiento en estas tareas y pueden variar según la práctica, el dispositivo, el entorno y la fatiga. No se afirma beneficio cognitivo general; consulte a un profesional ante dudas de salud y deténgase si siente molestia.
+
 產品整合狀態：**已整合**於 [LegalNoticeModal.tsx](file:///C:/Users/user/Documents/NeuroPulse/src/ui/LegalNoticeModal.tsx) 與 [Layout.tsx](file:///C:/Users/user/Documents/NeuroPulse/src/ui/Layout.tsx)（「關於／使用聲明」／「About / Notice」／「アプリ情報・免責事項」入口），支援繁中／英／日即時切換、深色模式、字型縮放及離線 PWA 查閱（含第三方執行期授權與 Dexie Apache-2.0 `NOTICE`）。
 
 本聲明不取代法定義務，也不使第三方權利或未經證實的宣稱合法化。

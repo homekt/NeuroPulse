@@ -19,7 +19,7 @@ export interface RsvpQuestion {
 export interface RsvpPassage {
   id: string;
   title: string;
-  language: 'zh-TW' | 'en' | 'ja';
+  language: 'zh-TW' | 'en' | 'ja' | 'es';
   text: string;
   questions: [RsvpQuestion, RsvpQuestion, RsvpQuestion];
 }
@@ -226,9 +226,89 @@ export const JAPANESE_BUILTIN_PASSAGES: readonly RsvpPassage[] = [
   },
 ];
 
+export const SPANISH_BUILTIN_PASSAGES: readonly RsvpPassage[] = [
+  {
+    id: 'es-working-memory',
+    title: 'Atención y memoria de trabajo en la práctica diaria',
+    language: 'es',
+    text: 'El cerebro procesa gran cantidad de información cada día, pero la capacidad de la memoria de trabajo es limitada. Mediante tareas estructuradas de búsqueda visual y control inhibitorio, se practica filtrar distracciones irrelevantes y sostener un ritmo de lectura constante.',
+    questions: [
+      {
+        prompt: '¿Qué recurso cognitivo tiene una capacidad limitada según el texto?',
+        options: [
+          'La memoria motora a largo plazo',
+          'La memoria de trabajo',
+          'La velocidad del reflejo auditivo',
+          'El ciclo del sueño',
+        ],
+        correctIndex: 1,
+      },
+      {
+        prompt: '¿Qué ayudan a filtrar las tareas de búsqueda visual y control inhibitorio?',
+        options: [
+          'El tamaño de la fuente',
+          'Distracciones irrelevantes',
+          'El brillo de la pantalla',
+          'La frecuencia de parpadeo',
+        ],
+        correctIndex: 1,
+      },
+      {
+        prompt: '¿Qué permite sostener esta práctica durante la lectura?',
+        options: [
+          'Un ritmo de lectura constante',
+          'Eliminar por completo el descanso',
+          'Duplicar el número de páginas',
+          'Evitar toda puntuación',
+        ],
+        correctIndex: 0,
+      },
+    ],
+  },
+  {
+    id: 'es-rsvp-center',
+    title: 'Presentación visual serial rápida centrada',
+    language: 'es',
+    text: 'La lectura tradicional requiere continuos movimientos sacádicos y regresiones oculares que consumen tiempo adicional. Al presentar cada palabra centrada en un punto fijo y pausar brevemente en los signos de puntuación, se reduce el desplazamiento ocular mientras se mantiene el seguimiento del texto.',
+    questions: [
+      {
+        prompt: '¿Qué movimientos oculares consumen tiempo adicional en la lectura tradicional?',
+        options: [
+          'Sacádicos y regresiones',
+          'Cerrar los ojos',
+          'Dilatación pupilar',
+          'Visión borrosa',
+        ],
+        correctIndex: 0,
+      },
+      {
+        prompt: '¿Dónde se muestra cada palabra en este modo de presentación?',
+        options: [
+          'En esquinas aleatorias',
+          'Centrada en un punto fijo',
+          'Desplazándose en diagonal',
+          'Oculta tras el fondo',
+        ],
+        correctIndex: 1,
+      },
+      {
+        prompt: '¿En qué elementos se realiza una breve pausa automática?',
+        options: [
+          'En los números pares',
+          'En los signos de puntuación',
+          'Al cambiar de color',
+          'Cada diez minutos',
+        ],
+        correctIndex: 1,
+      },
+    ],
+  },
+];
+
 export const ALL_BUILTIN_PASSAGES: readonly RsvpPassage[] = [
   ...BUILTIN_PASSAGES,
   ...JAPANESE_BUILTIN_PASSAGES,
+  ...SPANISH_BUILTIN_PASSAGES,
 ];
 
 export function computeDurationMultiplier(tokenText: string): number {

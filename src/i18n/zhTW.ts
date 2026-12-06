@@ -471,7 +471,7 @@ export const ZH_TW_MESSAGES: Messages = {
       statusProgress: '進度',
       statusQuiz: '理解測驗',
       statusSpeed: '速率',
-      sourceBuiltin: '內建題庫 (7 篇)',
+      sourceBuiltin: '內建題庫 (9 篇)',
       sourceCustom: '自由貼上 / 匯入文本',
       speedLabel: (wpm) => `速度：${wpm} WPM`,
       passageSelectAria: '選擇內建短文',
@@ -479,6 +479,7 @@ export const ZH_TW_MESSAGES: Messages = {
         'zh-TW': '繁中',
         en: 'EN',
         ja: '日本語',
+        es: 'ES',
       },
       customPlaceholder: '貼上繁體中文、英文或日文文章...',
       defaultCustomText:

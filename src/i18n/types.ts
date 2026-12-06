@@ -413,7 +413,7 @@ export interface Messages {
       readonly sourceCustom: string;
       readonly speedLabel: (wpm: number) => string;
       readonly passageSelectAria: string;
-      readonly langTag: Record<'zh-TW' | 'en' | 'ja', string>;
+      readonly langTag: Record<'zh-TW' | 'en' | 'ja' | 'es', string>;
       readonly customPlaceholder: string;
       readonly defaultCustomText: string;
       readonly customNotice: string;

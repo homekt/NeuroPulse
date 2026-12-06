@@ -7,7 +7,7 @@
 
 import type { ModuleId, SessionRecord } from '../core/types';
 import type { Locale } from '../core/preferences';
-import { MODULE_GUIDES_EN, MODULE_GUIDES_JA } from '../i18n/guides';
+import { MODULE_GUIDES_EN, MODULE_GUIDES_ES, MODULE_GUIDES_JA } from '../i18n/guides';
 
 export interface ModuleGuide {
   readonly id: ModuleId;
@@ -147,8 +147,8 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
     principle:
       '透過將詞彙逐一置中顯示於螢幕中央，減少傳統閱讀中眼球掃視（Saccade）與回視（Regression）的移動，並在逗號（1.4×）與句末（2.0×）自動延長停頓時間幫助語意整合（註：高速呈現下理解率可能下降）。',
     methods: [
-      '選擇「內建雙語題庫（5 篇，讀完附 3 題理解測驗）」或「自由貼上／匯入 .txt 文本」，並以滑桿調整目標速度（150～1000 WPM）。',
-      '點擊「開始速讀」，將視線輕放於中央紅色 ORP 字元，讓詞彙流自然閃過（可隨時按 Esc 暫停）。',
+      '選擇「內建多語題庫（9 篇，讀完附 3 題理解測驗）」或「自由貼上／匯入 .txt 文本」，並以滑桿調整目標速度（150～1000 WPM）。',
+      '點擊「開始速讀」，將視線輕放於畫面中央，讓詞彙流置中閃過（可隨時按 Esc 暫停）。',
       '內建短文閱讀完畢後完成 3 題四選一測驗；自由貼文因無標準題庫，結算正確率會明確標示為「N/A — 無測驗題」。',
     ],
     metricExplanation:
@@ -160,6 +160,7 @@ export const MODULE_GUIDES: Record<ModuleId, ModuleGuide> = {
 export function getModuleGuide(moduleId: ModuleId, locale: Locale = 'zh-TW'): ModuleGuide {
   if (locale === 'en') return MODULE_GUIDES_EN[moduleId];
   if (locale === 'ja') return MODULE_GUIDES_JA[moduleId];
+  if (locale === 'es') return MODULE_GUIDES_ES[moduleId];
   return MODULE_GUIDES[moduleId];
 }
 
@@ -172,7 +173,9 @@ export function formatSessionMetric(
       ? 'Insufficient valid trials'
       : locale === 'ja'
         ? '有効試行不足'
-        : '有效試次不足';
+        : locale === 'es'
+          ? 'Ensayos válidos insuficientes'
+          : '有效試次不足';
   }
   if (s.moduleId === 'dual-n-back') return `${(s.primaryMetricValue * 100).toFixed(1)}%`;
   if (
@@ -189,7 +192,9 @@ export function formatSessionMetric(
       ? `${s.primaryMetricValue} blocks`
       : locale === 'ja'
         ? `${s.primaryMetricValue} 個`
-        : `${s.primaryMetricValue} 塊`;
+        : locale === 'es'
+          ? `${s.primaryMetricValue} bloques`
+          : `${s.primaryMetricValue} 塊`;
   }
   if (s.moduleId === 'rsvp') return `${s.primaryMetricValue} WPM`;
   if (s.moduleId === 'sdmt') {
@@ -197,7 +202,9 @@ export function formatSessionMetric(
       ? `${s.primaryMetricValue} pts`
       : locale === 'ja'
         ? `${s.primaryMetricValue} 問`
-        : `${s.primaryMetricValue} 題`;
+        : locale === 'es'
+          ? `${s.primaryMetricValue} pts`
+          : `${s.primaryMetricValue} 題`;
   }
   return String(s.primaryMetricValue);
 }

@@ -19,6 +19,7 @@ export const STROOP_COLOR_LABELS: Record<Locale, Record<StroopColor, string>> = 
   'zh-TW': { red: '紅', green: '綠', blue: '藍', yellow: '黃' },
   en: { red: 'RED', green: 'GREEN', blue: 'BLUE', yellow: 'YELLOW' },
   ja: { red: '赤', green: '緑', blue: '青', yellow: '黄' },
+  es: { red: 'ROJO', green: 'VERDE', blue: 'AZUL', yellow: 'AMARILLO' },
 };
 
 export function getStroopColorLabel(color: StroopColor, locale: Locale = 'zh-TW'): string {

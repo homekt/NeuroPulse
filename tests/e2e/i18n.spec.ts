@@ -108,10 +108,23 @@ test.describe('Multilingual Support (zh-TW / en / ja)', () => {
     });
     expect(jaMobileOverflow).toBe(false);
 
-    // 4. Reload and verify persistence of Japanese locale
+    // 4. Switch to Spanish and verify RSVP, mobile overflow, and reload persistence
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByTestId('lang-es').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await expect(page.getByLabel('Seleccionar texto integrado')).toContainText(
+      'Atención y memoria de trabajo en la práctica diaria',
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    const esMobileOverflow = await page.evaluate(() => {
+      return document.documentElement.scrollWidth > window.innerWidth;
+    });
+    expect(esMobileOverflow).toBe(false);
+
+    // 5. Reload and verify persistence of Spanish locale
     await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
-    await expect(page.getByRole('heading', { name: 'パーソナル認知ダッシュボード' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+    await expect(page.getByRole('heading', { name: 'Panel cognitivo personal' })).toBeVisible();
 
     expect(errors).toEqual([]);
   });

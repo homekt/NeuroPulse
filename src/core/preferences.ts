@@ -7,7 +7,7 @@
 
 export type ThemeMode = 'light' | 'dark';
 export type UiFontScale = 'normal' | 'large' | 'xlarge';
-export type Locale = 'zh-TW' | 'en' | 'ja';
+export type Locale = 'zh-TW' | 'en' | 'ja' | 'es';
 
 const THEME_STORAGE_KEY = 'ct-theme';
 const FONT_SCALE_STORAGE_KEY = 'ct-font-scale';
@@ -17,6 +17,7 @@ const LOCALE_TITLES: Record<Locale, string> = {
   'zh-TW': 'VisioCortex · 視覺與大腦認知訓練 PWA',
   en: 'VisioCortex · Cognitive & Visual Trainer PWA',
   ja: 'VisioCortex · 視覚・脳認知トレーニング PWA',
+  es: 'VisioCortex · Entrenador Cognitivo y Visual PWA',
 };
 
 export function readInitialThemeMode(): ThemeMode {
@@ -70,7 +71,7 @@ export function readInitialLocale(): Locale {
   if (typeof window === 'undefined') return 'zh-TW';
   try {
     const val = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (val === 'en' || val === 'ja') return val;
+    if (val === 'en' || val === 'ja' || val === 'es') return val;
     return 'zh-TW';
   } catch {
     return 'zh-TW';

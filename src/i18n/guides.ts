@@ -283,3 +283,141 @@ export const MODULE_GUIDES_JA: Record<ModuleId, ModuleGuide> = {
     higherIsBetter: true,
   },
 };
+
+export const MODULE_GUIDES_ES: Record<ModuleId, ModuleGuide> = {
+  schulte: {
+    id: 'schulte',
+    title: '1. Tabla de Schulte',
+    domain: 'Búsqueda espacial y visual',
+    principle:
+      'Al fijar la mirada cerca del centro del tablero y explorar los dígitos circundantes mediante visión periférica, esta tarea ejercita el rango de búsqueda visual y la estabilidad de fijación. Las variantes Voronoi (círculo, hexágono, octágono, rombo y cuadrado orgánico) eliminan las guías de filas y columnas, manteniendo el número 1 fijado en el centro geométrico como ancla.',
+    methods: [
+      'Elige Cuadrícula estándar (3×3 a 9×9) o Formas Voronoi (5 geometrías × 16/25/36/49 celdas), revisa la vista previa y pulsa "Iniciar práctica".',
+      'Mantén la vista cerca del centro y usa la visión periférica para tocar del 1 al K en orden ascendente (en modo Voronoi, el 1 está en el centro ámbar).',
+      'Los toques erróneos no avanzan el progreso e incrementan errorCount. Pulsa Esc en cualquier momento para pausar o abandonar.',
+    ],
+    metricExplanation:
+      'La métrica principal es completionTimeMs (tiempo activo en ms sin contar pausas). Valores más bajos indican una búsqueda visual más rápida.',
+    higherIsBetter: false,
+  },
+  mot: {
+    id: 'mot',
+    title: '2. Seguimiento múltiple (MOT)',
+    domain: 'Búsqueda espacial y visual',
+    principle:
+      'Basado en la teoría de indexación visual FINST de Pylyshyn, el MOT practica el mantenimiento simultáneo de múltiples focos de atención espacial mientras distractores idénticos rebotan elásticamente. Una escalera multiplicativa simétrica (razón 1.15) converge hacia tu umbral dinámico de seguimiento.',
+    methods: [
+      'Configura el total de bolas M (8–16) y los objetivos T (3–6), luego pulsa "Iniciar práctica" para 10 ensayos.',
+      'Cada ensayo tiene 4 fases: señal ámbar (2s) → movimiento elástico uniforme (8s) → selección estática y confirmación → retroalimentación inmediata.',
+      'Acertar los T objetivos multiplica la velocidad por 1.15; cualquier fallo la divide entre 1.15. Pulsa Esc para congelar la escena.',
+    ],
+    metricExplanation:
+      'La métrica principal es last6GeoMeanSpeedPxPerSec (media geométrica de los ensayos 5–10 en px/s). Valores mayores reflejan mayor capacidad de seguimiento dinámico.',
+    higherIsBetter: true,
+  },
+  tmt: {
+    id: 'tmt',
+    title: '3. Trail Making Test (TMT-A / TMT-B)',
+    domain: 'Búsqueda espacial y visual',
+    principle:
+      'Inspirado en el paradigma neuropsicológico clásico Trail Making Test. TMT-A evalúa la velocidad de exploración visuomotora, mientras que TMT-B alterna secuencias numéricas y alfabéticas para practicar la flexibilidad cognitiva (set-shifting). Los nodos se generan mediante muestreo de Poisson sin cruces de segmentos.',
+    methods: [
+      'Elige TMT-A (1→2→…→25) o TMT-B (1→A→2→B→…→12→L→13) y pulsa "Iniciar práctica".',
+      'Comienza en el nodo inicial ámbar "1" y toca o arrastra secuencialmente por los 25 nodos.',
+      'Completa TMT-A y TMT-B en el mismo dispositivo dentro de 24 horas para que el panel calcule el costo de cambio ΔT.',
+    ],
+    metricExplanation:
+      'La métrica principal es completionTimeMs (menor es mejor). El panel calcula ΔT = TMT-B − TMT-A como indicador de costo de alternancia.',
+    higherIsBetter: false,
+  },
+  stroop: {
+    id: 'stroop',
+    title: '4. Prueba de Stroop',
+    domain: 'Velocidad y control inhibitorio',
+    principle:
+      'Aprovecha el conflicto entre la lectura automática de palabras y la denominación del color de tinta para practicar el control inhibitorio y la supervisión de conflictos (ACC / DLPFC) al suprimir la lectura semántica.',
+    methods: [
+      'Pulsa "Iniciar prueba (48)" para ejecutar 16 ensayos congruentes, 24 incongruentes y 8 neutros ("XXXX").',
+      'Atiende únicamente al color de la tinta e ignora el significado de la palabra; cada ensayo tiene un límite de 2.5 segundos.',
+      'Responde con las teclas R/1 (Rojo), G/2 (Verde), B/3 (Azul), Y/4 (Amarillo) o los botones de color inferiores.',
+    ],
+    metricExplanation:
+      'La métrica principal es stroopEffectMs (TR medio válido incongruente − congruente, excluyendo errores y anticipaciones <150ms). Menores valores indican menor interferencia.',
+    higherIsBetter: false,
+  },
+  flanker: {
+    id: 'flanker',
+    title: '5. Tarea de Flancos (Eriksen Flanker)',
+    domain: 'Velocidad y control inhibitorio',
+    principle:
+      'Paradigma clásico de atención selectiva espacial e inhibición de respuesta. Las flechas parpadean durante 200ms sincronizados con la tasa de refresco, exigiendo filtrar las flechas laterales para responder solo a la flecha central.',
+    methods: [
+      'Pulsa "Iniciar prueba (60)" para 60 ensayos equilibrados (30 izquierda, 30 derecha en condiciones congruente, incongruente y neutra).',
+      'Fija la vista en la "+" central y responde según la flecha del medio dentro de 1.5 segundos.',
+      'Usa las flechas ← / →, las teclas F / J o los botones táctiles inferiores.',
+    ],
+    metricExplanation:
+      'La métrica principal es flankerEffectMs (TR medio válido incongruente − congruente, excluyendo errores y <150ms). Valores bajos reflejan mejor filtrado espacial.',
+    higherIsBetter: false,
+  },
+  sdmt: {
+    id: 'sdmt',
+    title: '6. Prueba de Símbolos y Dígitos (SDMT)',
+    domain: 'Velocidad y control inhibitorio',
+    principle:
+      'Inspirada en el paradigma de sustitución símbolo-dígito para practicar la velocidad de procesamiento, el rastreo visual y el emparejamiento asociativo. Cada sesión asigna aleatoriamente 9 símbolos geométricos SVG a los dígitos 1–9.',
+    methods: [
+      'Pulsa "Iniciar prueba" para completar 6 ítems de práctica sin tiempo antes del reto cronometrado de 90 segundos.',
+      'Compara el símbolo central con la clave superior e ingresa el dígito correspondiente (1–9).',
+      'Usa las teclas numéricas 1–9 o los botones en pantalla; los errores no restan puntos.',
+    ],
+    metricExplanation:
+      'La métrica principal es correctCount (aciertos en 90s), junto con la precisión y el conteo de errores. Valores mayores indican mayor velocidad de codificación.',
+    higherIsBetter: true,
+  },
+  'dual-n-back': {
+    id: 'dual-n-back',
+    title: '7. Dual N-Back',
+    domain: 'Memoria de trabajo y secuencias',
+    principle:
+      'Ejercita simultáneamente los bucles visuoespacial (cuadrícula 3×3) y auditivo (8 señales tonales asociadas a C, H, K, L, Q, R, S, T), requiriendo actualización continua y comparación N pasos atrás. Cada bloque de 20 ensayos puntuados garantiza 6 coincidencias por canal.',
+    methods: [
+      'Elige el nivel inicial N (1–9) y el ritmo (2500ms / 1200ms / 400ms) y pulsa "Iniciar práctica".',
+      'Los primeros N pasos son calentamiento; desde el paso N+1, pulsa KeyA si la posición coincide N pasos atrás, KeyL si el audio coincide, o ambos.',
+      'Se evalúa con precisión simétrica de doble canal (crédito parcial en coincidencias dobles). Alcanzar ≥ 80% recomienda N+1; < 50% baja a N−1.',
+    ],
+    metricExplanation:
+      'La métrica principal es accuracy (puntuación combinada 0%–100%: (Hits_V + Hits_A) / (Hits + Misses + FalseAlarms)), registrada junto al nivel N.',
+    higherIsBetter: true,
+  },
+  corsi: {
+    id: 'corsi',
+    title: '8. Bloques de Corsi',
+    domain: 'Memoria de trabajo y secuencias',
+    principle:
+      'Inspirado en tareas de amplitud de memoria de trabajo visuoespacial mediante un diseño propio normalizado de 9 bloques asimétricos con rotación y volteo aleatorios por sesión. El orden directo practica retención a corto plazo y el inverso añade inversión secuencial. Solo para práctica educativa, no es norma clínica.',
+    methods: [
+      'Selecciona modo Directo (Forward) o Inverso (Backward) y pulsa "Iniciar prueba".',
+      'Comienza en longitud L=3 con 2 ensayos por nivel; acertar al menos 1 avanza a L+1, mientras 2 fallos seguidos (2-Strike) finalizan la sesión.',
+      'Observa la secuencia ámbar y toca los bloques en el mismo orden (Directo) o en orden inverso (Inverso).',
+    ],
+    metricExplanation:
+      'La métrica principal es corsiSpan (máxima longitud superada, 0 si L=3 falla dos veces), junto con totalScore (Span × ensayos acertados).',
+    higherIsBetter: true,
+  },
+  rsvp: {
+    id: 'rsvp',
+    title: '9. Presentación Visual Serial Rápida (RSVP)',
+    domain: 'Memoria de trabajo y secuencias',
+    principle:
+      'Muestra cada palabra centrada secuencialmente en pantalla para reducir los movimientos sacádicos y regresiones de la lectura tradicional, con pausas automáticas en puntuación (1.4× coma, 2.0× fin de oración). Ten en cuenta que la comprensión puede disminuir a altas velocidades.',
+    methods: [
+      'Selecciona un texto integrado (con cuestionario de 3 preguntas) o pega/carga un texto propio y ajusta la velocidad (150–1000 WPM).',
+      'Pulsa "Iniciar lectura" y mantén la vista suavemente centrada mientras fluyen las palabras (Esc pausa en cualquier momento).',
+      'Los textos integrados concluyen con 3 preguntas; el texto libre registra la precisión como N/A — Sin cuestionario.',
+    ],
+    metricExplanation:
+      'La métrica principal es wpm (palabras por minuto). Procura aumentar los WPM gradualmente manteniendo ≥ 67% de acierto en los cuestionarios integrados.',
+    higherIsBetter: true,
+  },
+};

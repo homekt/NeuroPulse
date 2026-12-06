@@ -9,6 +9,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { applyLocale, readInitialLocale, type Locale } from '../core/preferences';
 import { db } from '../storage/db';
 import { EN_MESSAGES } from './en';
+import { ES_MESSAGES } from './es';
 import { JA_MESSAGES } from './ja';
 import type { Messages } from './types';
 import { ZH_TW_MESSAGES } from './zhTW';
@@ -17,6 +18,7 @@ export const MESSAGES_BY_LOCALE: Record<Locale, Messages> = {
   'zh-TW': ZH_TW_MESSAGES,
   en: EN_MESSAGES,
   ja: JA_MESSAGES,
+  es: ES_MESSAGES,
 };
 
 export interface I18nContextValue {
@@ -44,7 +46,12 @@ export const I18nProvider: React.FC<{ readonly children: React.ReactNode }> = ({
       try {
         const saved = await db.settings.get('locale');
         if (!active) return;
-        if (saved?.value === 'zh-TW' || saved?.value === 'en' || saved?.value === 'ja') {
+        if (
+          saved?.value === 'zh-TW' ||
+          saved?.value === 'en' ||
+          saved?.value === 'ja' ||
+          saved?.value === 'es'
+        ) {
           setLocaleState(saved.value);
         }
       } catch {

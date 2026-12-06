@@ -1,4 +1,4 @@
-[繁體中文](./README.md) | [English](./README.en.md) | [日本語](./README.ja.md)
+[繁體中文](./README.md) | [English](./README.en.md) | [日本語](./README.ja.md) | [Español](./README.es.md)
 
 # VisioCortex · Cognitive & Visual Trainer PWA (v2.2)
 

@@ -489,7 +489,7 @@ export const JA_MESSAGES: Messages = {
       statusProgress: '進捗',
       statusQuiz: '理解テスト',
       statusSpeed: '速度',
-      sourceBuiltin: '内蔵問題集 (7編)',
+      sourceBuiltin: '内蔵問題集 (9編)',
       sourceCustom: '自由入力 / テキスト読込',
       speedLabel: (wpm) => `速度：${wpm} WPM`,
       passageSelectAria: '内蔵文章を選択',
@@ -497,6 +497,7 @@ export const JA_MESSAGES: Messages = {
         'zh-TW': '繁中',
         en: 'EN',
         ja: '日本語',
+        es: 'ES',
       },
       customPlaceholder: '日本語・英語・中国語の文章を貼り付けてください...',
       defaultCustomText:

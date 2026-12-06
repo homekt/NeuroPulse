@@ -108,6 +108,7 @@ const LOCALE_OPTIONS: readonly { id: Locale; label: string }[] = [
   { id: 'zh-TW', label: '繁中' },
   { id: 'en', label: 'EN' },
   { id: 'ja', label: '日本語' },
+  { id: 'es', label: 'ES' },
 ];
 
 export interface LayoutProps {

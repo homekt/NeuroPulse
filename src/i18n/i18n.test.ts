@@ -12,12 +12,13 @@ import { formatSessionMetric, getModuleGuide } from '../data/moduleGuides';
 import {
   ALL_BUILTIN_PASSAGES,
   JAPANESE_BUILTIN_PASSAGES,
+  SPANISH_BUILTIN_PASSAGES,
   tokenizeRsvpText,
 } from '../modules/rsvp/engine';
 import { generateStroopTrials } from '../modules/stroop/engine';
 import { MESSAGES_BY_LOCALE } from './context';
 
-const LOCALES: readonly Locale[] = ['zh-TW', 'en', 'ja'];
+const LOCALES: readonly Locale[] = ['zh-TW', 'en', 'ja', 'es'];
 const ALL_MODULES: readonly ModuleId[] = [
   'schulte',
   'mot',
@@ -52,10 +53,12 @@ describe('multilingual i18n & localized engines', () => {
     expect(formatSessionMetric({ moduleId: 'corsi', primaryMetricValue: 5 }, 'zh-TW')).toBe('5 塊');
     expect(formatSessionMetric({ moduleId: 'corsi', primaryMetricValue: 5 }, 'en')).toBe('5 blocks');
     expect(formatSessionMetric({ moduleId: 'corsi', primaryMetricValue: 5 }, 'ja')).toBe('5 個');
+    expect(formatSessionMetric({ moduleId: 'corsi', primaryMetricValue: 5 }, 'es')).toBe('5 bloques');
 
     expect(formatSessionMetric({ moduleId: 'sdmt', primaryMetricValue: 42 }, 'zh-TW')).toBe('42 題');
     expect(formatSessionMetric({ moduleId: 'sdmt', primaryMetricValue: 42 }, 'en')).toBe('42 pts');
     expect(formatSessionMetric({ moduleId: 'sdmt', primaryMetricValue: 42 }, 'ja')).toBe('42 問');
+    expect(formatSessionMetric({ moduleId: 'sdmt', primaryMetricValue: 42 }, 'es')).toBe('42 pts');
 
     expect(formatSessionMetric({ moduleId: 'stroop', primaryMetricValue: Number.NaN }, 'en')).toBe(
       'Insufficient valid trials',
@@ -63,19 +66,26 @@ describe('multilingual i18n & localized engines', () => {
     expect(formatSessionMetric({ moduleId: 'stroop', primaryMetricValue: Number.NaN }, 'ja')).toBe(
       '有効試行不足',
     );
+    expect(formatSessionMetric({ moduleId: 'stroop', primaryMetricValue: Number.NaN }, 'es')).toBe(
+      'Ensayos válidos insuficientes',
+    );
   });
 
-  it('generates localized Stroop word stimuli for en and ja', () => {
+  it('generates localized Stroop word stimuli for en, ja, and es', () => {
     const enWords = new Set(generateStroopTrials(Math.random, 'en').map((t) => t.wordText));
     expect(enWords).toEqual(new Set(['RED', 'GREEN', 'BLUE', 'YELLOW', 'XXXX']));
 
     const jaWords = new Set(generateStroopTrials(Math.random, 'ja').map((t) => t.wordText));
     expect(jaWords).toEqual(new Set(['赤', '緑', '青', '黄', 'XXXX']));
+
+    const esWords = new Set(generateStroopTrials(Math.random, 'es').map((t) => t.wordText));
+    expect(esWords).toEqual(new Set(['ROJO', 'VERDE', 'AZUL', 'AMARILLO', 'XXXX']));
   });
 
-  it('includes Japanese built-in RSVP passages and tokenizes Japanese text', () => {
+  it('includes Japanese and Spanish built-in RSVP passages and tokenizes text', () => {
     expect(JAPANESE_BUILTIN_PASSAGES).toHaveLength(2);
-    expect(ALL_BUILTIN_PASSAGES).toHaveLength(7);
+    expect(SPANISH_BUILTIN_PASSAGES).toHaveLength(2);
+    expect(ALL_BUILTIN_PASSAGES).toHaveLength(9);
     for (const p of JAPANESE_BUILTIN_PASSAGES) {
       expect(p.language).toBe('ja');
       expect(p.questions).toHaveLength(3);

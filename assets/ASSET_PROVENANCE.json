@@ -140,8 +140,8 @@
     },
     {
       "path": "src/modules/rsvp/engine.ts",
-      "gitBlob": "5586677bb41e3f09db3cfbeac2bf6e925d1ac351",
-      "sha256": "f7d10605de0cc35916281e10da1843b91cb3f533fe7f56f2354532f4245caeec",
+      "gitBlob": "daca94782906239a01473c2240bf79fa357c9571",
+      "sha256": "8ef67bf9be0077894d89486f693c36f54914eef47c9f3d2b2a3a9749af797e0f",
       "sizeBytes": 11204,
       "format": "TypeScript",
       "source": "Center-aligned RSVP tokenizer + 5 trilingual built-in passages (ORP removed on 2026-12-06)",

@@ -497,7 +497,7 @@ export const EN_MESSAGES: Messages = {
       statusProgress: 'Progress',
       statusQuiz: 'Quiz',
       statusSpeed: 'Speed',
-      sourceBuiltin: 'Built-in Passages (7)',
+      sourceBuiltin: 'Built-in Passages (9)',
       sourceCustom: 'Paste / Upload Text',
       speedLabel: (wpm) => `Speed: ${wpm} WPM`,
       passageSelectAria: 'Select built-in passage',
@@ -505,6 +505,7 @@ export const EN_MESSAGES: Messages = {
         'zh-TW': '繁中',
         en: 'EN',
         ja: '日本語',
+        es: 'ES',
       },
       customPlaceholder: 'Paste English, Traditional Chinese, or Japanese text...',
       defaultCustomText:
