@@ -513,7 +513,7 @@ export const EN_MESSAGES: Messages = {
       quizTitle: 'Comprehension Quiz (3 Questions)',
       submitQuiz: 'Submit Quiz Answers',
       runningHint: (idx, total, wpm) => `${idx} / ${total} · ${wpm} WPM · Press Esc to pause`,
-      demoProgress: (idx, total) => `Demo ${idx} / ${total} · Red char = ORP anchor`,
+      demoProgress: (idx, total) => `Demo ${idx} / ${total} · Center-aligned`,
       demoQuizTitle: 'Quiz Preview (Question 1)',
       demoCorrectBadge: '✓ Correct',
       summarySpeed: 'Reading Speed',
@@ -523,7 +523,7 @@ export const EN_MESSAGES: Messages = {
       summaryModeQuiz: 'Built-in Quiz',
       summaryModeCustom: 'Custom Text (No Quiz)',
       demoIntro: (wpm) =>
-        `Fixate on the red ORP focal letter while words flash at ${wpm} WPM (reduces subvocalization)`,
+        `Keep your gaze centered while words flash sequentially at ${wpm} WPM (reduces eye saccades)`,
       demoStepLabelQuiz: 'Quiz Demo',
       demoQuizCaption:
         'Built-in passages conclude with 3 comprehension questions to verify retention',

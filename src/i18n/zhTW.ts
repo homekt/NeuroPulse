@@ -487,7 +487,7 @@ export const ZH_TW_MESSAGES: Messages = {
       quizTitle: '理解測驗（共 3 題）',
       submitQuiz: '送出測驗答案',
       runningHint: (idx, total, wpm) => `${idx} / ${total} · ${wpm} WPM · 按 Esc 暫停`,
-      demoProgress: (idx, total) => `示範進度 ${idx} / ${total} · 紅字為 ORP 對齊錨點`,
+      demoProgress: (idx, total) => `示範進度 ${idx} / ${total} · 中央置中呈現`,
       demoQuizTitle: '理解測驗範例（第 1 題）',
       demoCorrectBadge: '✓ 正解',
       summarySpeed: '閱讀速度',
@@ -497,7 +497,7 @@ export const ZH_TW_MESSAGES: Messages = {
       summaryModeQuiz: '內建理解測驗',
       summaryModeCustom: '自由貼文無題庫',
       demoIntro: (wpm) =>
-        `視線固定於中央「紅色 ORP 最佳辨識點」，詞彙將以 ${wpm} WPM 逐詞閃現（抑制默讀）`,
+        `視線輕放於畫面中央，詞彙將以 ${wpm} WPM 置中逐詞閃現（減少眼球掃視）`,
       demoStepLabelQuiz: '理解測驗',
       demoQuizCaption: '閱讀結束後，內建短文會出現 3 題理解測驗以評估閱讀吸收率',
       demoDoneBuiltin: '示範完成！自由切換 150～1000 WPM 與內建多語文章或自訂文本。',
